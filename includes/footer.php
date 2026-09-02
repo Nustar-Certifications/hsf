@@ -69,3 +69,7 @@
     <script src="<?= url('assets/js/main.js') ?>?v=<?= filemtime(__DIR__ . '/../assets/js/main.js') ?>"></script>
 </body>
 </html>
+<?php
+if (BASE_URL !== '/hsf' && ob_get_level() > 0) {
+    ob_end_flush();
+}

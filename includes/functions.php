@@ -179,11 +179,29 @@ function delete_local_upload(?string $url): void
     if (!$url) {
         return;
     }
-    $prefix = rtrim(url('uploads/'), '/') . '/';
-    if (strpos($url, $prefix) !== 0) {
+
+    $candidates = [
+        rtrim(url('uploads/'), '/') . '/',
+        '/hsf/uploads/',
+        '/uploads/',
+    ];
+
+    $matched = false;
+    foreach ($candidates as $prefix) {
+        if (strpos($url, $prefix) === 0) {
+            $matched = true;
+            break;
+        }
+    }
+    if (!$matched) {
         return;
     }
-    $rel = ltrim(substr($url, strlen(rtrim(url(''), '/'))), '/');
+
+    $pathPart = $url;
+    if (preg_match('#^/hsf(/|$)#', $pathPart)) {
+        $pathPart = substr($pathPart, strlen('/hsf')) ?: '/';
+    }
+    $rel = ltrim($pathPart, '/');
     $path = ROOT_PATH . '/' . $rel;
     if (is_file($path)) {
         unlink($path);

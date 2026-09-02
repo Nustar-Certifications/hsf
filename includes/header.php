@@ -25,6 +25,13 @@ if (empty($seoExtra['breadcrumbs'])) {
     }
     $seoExtra['breadcrumbs'] = $crumbs;
 }
+
+// Rewrite legacy "/hsf/..." asset paths when the site runs at domain root (live).
+if (BASE_URL !== '/hsf') {
+    ob_start(static function (string $html): string {
+        return preg_replace('#([\"\'\\(=])/hsf/#', '$1/', $html) ?? $html;
+    });
+}
 ?>
 <!DOCTYPE html>
 <html lang="en-IN">

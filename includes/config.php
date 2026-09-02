@@ -27,7 +27,45 @@ define('DB_NAME', $_ENV['DB_NAME'] ?? getenv('DB_NAME') ?: 'hsf_db');
 define('DB_USER', $_ENV['DB_USER'] ?? getenv('DB_USER') ?: 'root');
 define('DB_PASS', $_ENV['DB_PASS'] ?? getenv('DB_PASS') ?: '');
 
-define('BASE_URL', '/hsf');
+/**
+ * Detect app base path: '' at domain root (live), '/hsf' under XAMPP, etc.
+ * Optional .env BASE_URL is used only when auto-detection is unavailable (CLI).
+ */
+function detect_base_url(): string
+{
+    $docRoot = !empty($_SERVER['DOCUMENT_ROOT']) ? realpath($_SERVER['DOCUMENT_ROOT']) : false;
+    $appRoot = realpath(ROOT_PATH);
+    if ($docRoot && $appRoot) {
+        $docRoot = str_replace('\\', '/', $docRoot);
+        $appRoot = str_replace('\\', '/', $appRoot);
+        if (str_starts_with($appRoot, $docRoot)) {
+            $rel = substr($appRoot, strlen($docRoot));
+            $rel = trim(str_replace('\\', '/', $rel), '/');
+            return $rel === '' ? '' : '/' . $rel;
+        }
+    }
+
+    // CLI / unknown host: allow .env override, else local folder default
+    if (array_key_exists('BASE_URL', $_ENV)) {
+        $configured = trim((string) $_ENV['BASE_URL']);
+        if ($configured === '' || $configured === '/') {
+            return '';
+        }
+        return '/' . trim($configured, '/');
+    }
+    $envBase = getenv('BASE_URL');
+    if ($envBase !== false) {
+        $configured = trim((string) $envBase);
+        if ($configured === '' || $configured === '/') {
+            return '';
+        }
+        return '/' . trim($configured, '/');
+    }
+
+    return '/hsf';
+}
+
+define('BASE_URL', detect_base_url());
 define('SITE_NAME', 'Humara Shikshalya');
 define('SITE_TAGLINE', 'Education. Dignity. Opportunity.');
 define('SITE_EMAIL', 'ngo.hsfoundation@gmail.com');
@@ -71,7 +109,37 @@ function db(): PDO
 
 function url(string $path = ''): string
 {
-    return rtrim(BASE_URL, '/') . '/' . ltrim($path, '/');
+    $base = rtrim(BASE_URL, '/');
+    $path = ltrim($path, '/');
+    if ($base === '') {
+        return '/' . $path;
+    }
+    return $base . '/' . $path;
+}
+
+/**
+ * Normalize stored media/links (e.g. legacy /hsf/uploads/...) for the current BASE_URL.
+ */
+function public_url(string $path): string
+{
+    $path = trim($path);
+    if ($path === '' || preg_match('#^(https?:)?//#i', $path) || str_starts_with($path, 'data:')) {
+        return $path;
+    }
+
+    if (preg_match('#^/hsf(/|$)#', $path)) {
+        $path = substr($path, strlen('/hsf')) ?: '/';
+    }
+
+    if (str_starts_with($path, '/')) {
+        $base = rtrim(BASE_URL, '/');
+        if ($base !== '' && (str_starts_with($path, $base . '/') || $path === $base)) {
+            return $path;
+        }
+        return $base . ($path === '/' ? '/' : $path);
+    }
+
+    return url($path);
 }
 
 function e(?string $str): string
