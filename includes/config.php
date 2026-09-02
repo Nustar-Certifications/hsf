@@ -33,6 +33,11 @@ define('DB_PASS', $_ENV['DB_PASS'] ?? getenv('DB_PASS') ?: '');
  */
 function detect_base_url(): string
 {
+    $host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+    if (preg_match('/^(www\.)?humarashikshalya\.com$/i', $host)) {
+        return '';
+    }
+
     $docRoot = !empty($_SERVER['DOCUMENT_ROOT']) ? realpath($_SERVER['DOCUMENT_ROOT']) : false;
     $appRoot = realpath(ROOT_PATH);
     if ($docRoot && $appRoot) {
