@@ -4,6 +4,20 @@ RewriteRule ^$ index.php [L]
 RewriteCond %{THE_REQUEST} \s/+(.+?)\.php[\s?] [NC]
 RewriteRule ^ %1 [R=301,L]
 
+# AEO / GEO discovery files (humans.txt, llms.txt, sitemap.xml, robots.txt)
+RewriteRule ^robots\.txt$ robots.php [L]
+RewriteRule ^sitemap\.xml$ sitemap.php [L]
+RewriteRule ^humans\.txt$ humans.php [L]
+RewriteRule ^human\.txt$ humans.php [L]
+RewriteRule ^llms\.txt$ llms.php [L]
+RewriteRule ^llm\.txt$ llm.php [L]
+RewriteRule ^llms-full\.txt$ llms-full.php [L]
+RewriteRule ^ai\.txt$ ai.php [L]
+RewriteRule ^security\.txt$ security.php [L]
+RewriteRule ^\.well-known/security\.txt$ security.php [L]
+RewriteRule ^\.well-known/ai\.txt$ ai.php [L]
+RewriteRule ^\.well-known/llms\.txt$ llms.php [L]
+
 # Force https://www.humarashikshalya.com (skip localhost / XAMPP)
 RewriteCond %{HTTP_HOST} ^humarashikshalya\.com$ [NC]
 RewriteRule ^(.*)$ https://www.humarashikshalya.com/$1 [L,R=301]

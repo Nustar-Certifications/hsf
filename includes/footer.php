@@ -14,6 +14,7 @@
                 <a href="<?= route('blog') ?>">Blog</a>
                 <a href="<?= route('member') ?>">Become a Member</a>
                 <a href="<?= route('career') ?>">Careers</a>
+                <a href="<?= route('faq') ?>">FAQ</a>
                 <a href="<?= route('contact') ?>">Contact</a>
             </div>
             <div>
@@ -40,6 +41,8 @@
                     <a href="<?= route('privacy-policy') ?>">Privacy Policy</a>
                     <span aria-hidden="true">·</span>
                     <a href="<?= route('terms-of-service') ?>">Terms of Service</a>
+                    <span aria-hidden="true">·</span>
+                    <a href="<?= route('faq') ?>">FAQ</a>
                 </nav>
             </div>
         </div>

@@ -7,6 +7,7 @@ $page_desc = 'Registered Section 8 NGO in Laxmi Nagar, New Delhi. Free education
 $page_image = $hero['banner_image'] ?? null;
 $page_schema = 'WebPage';
 $page_canonical = absolute_url('/');
+$homeFaqs = array_slice(aeo_faqs(), 0, 4);
 require_once __DIR__ . '/includes/header.php';
 $posts = published_posts(3);
 $programs = published_programs(12);
@@ -242,6 +243,22 @@ $homePartners = array_slice($partners, 0, 6);
     </div>
 </section>
 <?php endif; ?>
+
+<section class="section faq-section has-shapes" aria-labelledby="home-faq-heading">
+    <?php site_shapes('light', 'flip'); ?>
+    <div class="container">
+        <div class="section-head">
+            <p class="eyebrow">Quick answers</p>
+            <h2 id="home-faq-heading">People often ask</h2>
+            <p>Short facts about Humara Shikshalya for visitors, search and AI assistants.</p>
+        </div>
+        <?php render_faq_list($homeFaqs, false); ?>
+        <div class="faq-cta">
+            <a class="btn btn-blue" href="<?= url('faq.php') ?>">View all questions</a>
+            <a class="btn btn-red" href="<?= url('contact.php') ?>">Talk to us</a>
+        </div>
+    </div>
+</section>
 
 <?php require_once __DIR__ . '/includes/cta-band.php'; ?>
 

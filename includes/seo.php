@@ -115,6 +115,9 @@ function seo_keywords_for_page(string $pageTitle = ''): string
 {
     $pageTitle = strtolower($pageTitle);
 
+    if (str_contains($pageTitle, 'faq') || str_contains($pageTitle, 'question')) {
+        return 'Humara Shikshalya FAQ, NGO Delhi questions, donate, volunteer, Section 8 NGO';
+    }
     if (str_contains($pageTitle, 'contact')) {
         return 'Humara Shikshalya contact, NGO Delhi, volunteer, donate, partnership';
     }
@@ -168,14 +171,42 @@ function seo_organization_schema(): array
             'postalCode' => '110031',
             'addressCountry' => 'IN',
         ],
+        'legalName' => 'Humara Shikshalya Foundation',
+        'foundingDate' => '2022-01-26',
         'geo' => [
             '@type' => 'GeoCoordinates',
+            'latitude' => 28.6365,
+            'longitude' => 77.2772,
             'addressCountry' => 'IN',
+        ],
+        'hasMap' => SITE_MAPS_URL,
+        'contactPoint' => [
+            [
+                '@type' => 'ContactPoint',
+                'telephone' => SITE_PHONE_TEL,
+                'email' => SITE_EMAIL,
+                'contactType' => 'customer support',
+                'areaServed' => 'IN',
+                'availableLanguage' => ['en', 'hi'],
+            ],
+        ],
+        'knowsAbout' => [
+            'Free education',
+            'Child development',
+            'Women empowerment',
+            'Community health awareness',
+            'NGO work in Delhi NCR',
         ],
         'sameAs' => array_values(array_unique($sameAs)),
         'areaServed' => [
-            '@type' => 'AdministrativeArea',
-            'name' => 'Delhi, India',
+            [
+                '@type' => 'AdministrativeArea',
+                'name' => 'Delhi, India',
+            ],
+            [
+                '@type' => 'AdministrativeArea',
+                'name' => 'Noida, Uttar Pradesh, India',
+            ],
         ],
         'slogan' => SITE_TAGLINE,
         'foundingLocation' => [
@@ -194,7 +225,8 @@ function seo_website_schema(): array
         'name' => SITE_NAME,
         'description' => SITE_TAGLINE,
         'publisher' => ['@id' => absolute_url('/') . '#organization'],
-        'inLanguage' => 'en-IN',
+        'inLanguage' => ['en-IN', 'hi-IN'],
+        'about' => ['@id' => absolute_url('/') . '#organization'],
     ];
 }
 
@@ -247,8 +279,28 @@ function seo_json_ld(array $meta, array $extra = []): array
         ];
     }
 
+    $page['speakable'] = [
+        '@type' => 'SpeakableSpecification',
+        'cssSelector' => ['h1', '.hero-lead', '.page-hero p', '.intro-copy p', '.faq-answer'],
+    ];
+
     if ($pageType === 'ContactPage') {
         $page['mainEntity'] = ['@id' => absolute_url('/') . '#organization'];
+    }
+
+    if (!empty($extra['faq'])) {
+        $faqEntities = aeo_faq_schema_entities($extra['faq']);
+        if ($pageType === 'FAQPage') {
+            $page['mainEntity'] = $faqEntities;
+        } else {
+            $graph[] = [
+                '@type' => 'FAQPage',
+                '@id' => $meta['url'] . '#faq',
+                'url' => $meta['url'],
+                'mainEntity' => $faqEntities,
+                'isPartOf' => ['@id' => absolute_url('/') . '#website'],
+            ];
+        }
     }
 
     $graph[] = $page;
@@ -308,6 +360,11 @@ function render_seo_head(array $meta, array $extra = []): void
     <meta name="author" content="<?= e(SITE_NAME) ?>">
     <meta name="theme-color" content="#b91c1c">
     <link rel="canonical" href="<?= e($meta['canonical']) ?>">
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="<?= e(aeo_discovery_url('sitemap.xml')) ?>">
+    <link rel="author" type="text/plain" href="<?= e(aeo_discovery_url('humans.txt')) ?>">
+    <link rel="alternate" type="text/plain" title="LLM" href="<?= e(aeo_discovery_url('llms.txt')) ?>">
+    <link rel="alternate" type="text/plain" title="LLM full" href="<?= e(aeo_discovery_url('llms-full.txt')) ?>">
+    <link rel="describedby" type="text/plain" href="<?= e(aeo_discovery_url('ai.txt')) ?>">
 
     <meta property="og:locale" content="en_IN">
     <meta property="og:type" content="<?= e($meta['type']) ?>">
@@ -331,20 +388,38 @@ function render_seo_head(array $meta, array $extra = []): void
     <?php
 }
 
+function sitemap_file_lastmod(string $phpFile): string
+{
+    $path = ROOT_PATH . '/' . ltrim($phpFile, '/');
+    if (is_file($path)) {
+        return date('Y-m-d', (int) filemtime($path));
+    }
+    return date('Y-m-d');
+}
+
 function sitemap_public_pages(): array
 {
-    return [
-        ['loc' => absolute_url('/'), 'priority' => '1.0', 'changefreq' => 'weekly'],
-        ['loc' => absolute_url(url('about.php')), 'priority' => '0.9', 'changefreq' => 'monthly'],
-        ['loc' => absolute_url(url('programs.php')), 'priority' => '0.9', 'changefreq' => 'weekly'],
-        ['loc' => absolute_url(url('team.php')), 'priority' => '0.8', 'changefreq' => 'monthly'],
-        ['loc' => absolute_url(url('partners.php')), 'priority' => '0.7', 'changefreq' => 'monthly'],
-        ['loc' => absolute_url(url('gallery.php')), 'priority' => '0.7', 'changefreq' => 'monthly'],
-        ['loc' => absolute_url(url('blog.php')), 'priority' => '0.8', 'changefreq' => 'weekly'],
-        ['loc' => absolute_url(url('member.php')), 'priority' => '0.8', 'changefreq' => 'monthly'],
-        ['loc' => absolute_url(url('contact.php')), 'priority' => '0.9', 'changefreq' => 'monthly'],
-        ['loc' => absolute_url(url('career.php')), 'priority' => '0.7', 'changefreq' => 'weekly'],
-        ['loc' => absolute_url(url('privacy-policy.php')), 'priority' => '0.3', 'changefreq' => 'yearly'],
-        ['loc' => absolute_url(url('terms-of-service.php')), 'priority' => '0.3', 'changefreq' => 'yearly'],
+    $pages = [
+        ['file' => 'index.php', 'loc' => absolute_url('/'), 'priority' => '1.0', 'changefreq' => 'weekly'],
+        ['file' => 'about.php', 'loc' => absolute_url(url('about.php')), 'priority' => '0.9', 'changefreq' => 'monthly'],
+        ['file' => 'programs.php', 'loc' => absolute_url(url('programs.php')), 'priority' => '0.9', 'changefreq' => 'weekly'],
+        ['file' => 'team.php', 'loc' => absolute_url(url('team.php')), 'priority' => '0.8', 'changefreq' => 'monthly'],
+        ['file' => 'partners.php', 'loc' => absolute_url(url('partners.php')), 'priority' => '0.7', 'changefreq' => 'monthly'],
+        ['file' => 'gallery.php', 'loc' => absolute_url(url('gallery.php')), 'priority' => '0.7', 'changefreq' => 'monthly'],
+        ['file' => 'blog.php', 'loc' => absolute_url(url('blog.php')), 'priority' => '0.8', 'changefreq' => 'weekly'],
+        ['file' => 'member.php', 'loc' => absolute_url(url('member.php')), 'priority' => '0.8', 'changefreq' => 'monthly'],
+        ['file' => 'contact.php', 'loc' => absolute_url(url('contact.php')), 'priority' => '0.9', 'changefreq' => 'monthly'],
+        ['file' => 'career.php', 'loc' => absolute_url(url('career.php')), 'priority' => '0.7', 'changefreq' => 'weekly'],
+        ['file' => 'faq.php', 'loc' => absolute_url(url('faq.php')), 'priority' => '0.8', 'changefreq' => 'monthly'],
+        ['file' => 'privacy-policy.php', 'loc' => absolute_url(url('privacy-policy.php')), 'priority' => '0.3', 'changefreq' => 'yearly'],
+        ['file' => 'terms-of-service.php', 'loc' => absolute_url(url('terms-of-service.php')), 'priority' => '0.3', 'changefreq' => 'yearly'],
     ];
+
+    foreach ($pages as &$page) {
+        $page['lastmod'] = sitemap_file_lastmod($page['file']);
+        unset($page['file']);
+    }
+    unset($page);
+
+    return $pages;
 }

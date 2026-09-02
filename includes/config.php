@@ -197,3 +197,4 @@ function is_active(string $file): string
 
 require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/seo.php';
+require_once __DIR__ . '/aeo.php';
