@@ -97,8 +97,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $sent = false;
 }
 
-$page_title = 'Become a Member';
-$page_desc = 'Become a Humara Shikshalya member or volunteer — teach, fundraise, mentor youth, or spend a day with our children in Delhi.';
+$page_title = 'Become a Member | Humara Shikshalya';
+$page_desc = 'Become a Humara Shikshalya member or volunteer and support children in Delhi.';
 $page_image = 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1800&q=80';
 require_once __DIR__ . '/includes/header.php';
 $today = date('Y-m-d');
@@ -107,7 +107,7 @@ $today = date('Y-m-d');
 <section class="member-hero has-shapes">
     <?php site_shapes('dark'); ?>
     <div class="hero-media">
-        <img src="https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1800&q=80" alt="Children learning together">
+        <img src="https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1800&q=80" alt="<?= e(image_alt_for_page('member', 'Children learning together')) ?>">
     </div>
     <div class="hero-overlay member-hero-overlay"></div>
     <div class="container member-hero-grid">

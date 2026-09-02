@@ -153,7 +153,7 @@ require_once __DIR__ . '/header.php';
         <input type="text" name="image_url" value="<?= e($item['image']) ?>" placeholder="https://...">
     </label>
     <?php if (!empty($item['image'])): ?>
-        <p class="lead">Current photo:<br><img class="gallery-preview-thumb" src="<?= e($item['image']) ?>" alt=""></p>
+        <p class="lead">Current photo:<br><img class="gallery-preview-thumb" src="<?= e($item['image']) ?>" alt="<?= e(image_alt_for_page('gallery', $item['alt'] ?: 'Gallery photo')) ?>"></p>
     <?php endif; ?>
     <label>Caption
         <input type="text" name="alt" value="<?= e($item['alt']) ?>" placeholder="Classroom session">

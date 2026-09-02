@@ -1,6 +1,6 @@
 <?php
-$page_title = 'About Us';
-$page_desc = 'About Humara Shikshalya — a registered NGO in New Delhi with a mission for education, dignity and opportunity for every child.';
+$page_title = 'About Humara Shikshalya';
+$page_desc = 'Learn about Humara Shikshalya, a registered NGO in Delhi working for education, dignity and opportunity.';
 $page_schema = 'AboutPage';
 require_once __DIR__ . '/includes/header.php';
 ?>

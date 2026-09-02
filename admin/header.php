@@ -36,7 +36,7 @@ $adminPage = $adminPage ?? 'dashboard';
                 <span class="nav-badge"><?= $trashCount ?></span>
             <?php endif; ?>
         </a>
-        <a href="<?= url('index.php') ?>" target="_blank">View website</a>
+        <a href="<?= route('/') ?>" target="_blank">View website</a>
         <a href="<?= url('admin/logout.php') ?>">Logout</a>
     </nav>
 </aside>

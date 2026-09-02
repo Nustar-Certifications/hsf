@@ -21,7 +21,7 @@ try {
             $lastmod = date('Y-m-d', strtotime($post['created_at']));
         }
         $urls[] = [
-            'loc' => absolute_url(url('blog-single.php?slug=' . rawurlencode($post['slug']))),
+            'loc' => absolute_url(route('blog') . '?slug=' . rawurlencode($post['slug'])),
             'priority' => '0.7',
             'changefreq' => 'monthly',
             'lastmod' => $lastmod,

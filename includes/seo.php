@@ -54,11 +54,11 @@ function current_canonical_url(?string $override = null): string
 
 function seo_defaults(): array
 {
-    $defaultDesc = 'Humara Shikshalya is a registered Section 8 NGO in Delhi working for free education, child development, women empowerment and community care.';
+    $defaultDesc = 'Registered Section 8 NGO in Delhi working for free education, child support and community care.';
     $defaultImage = absolute_url(url('assets/img/logo.png'));
 
     return [
-        'title' => SITE_NAME . ' (Regd.) | ' . SITE_TAGLINE,
+        'title' => SITE_NAME . ' | ' . SITE_TAGLINE,
         'description' => $defaultDesc,
         'image' => $defaultImage,
         'type' => 'website',
@@ -102,12 +102,39 @@ function seo_build_meta(array $overrides = []): array
         'title' => $title,
         'description' => $description,
         'image' => $image,
+        'keywords' => $overrides['keywords'] ?? seo_keywords_for_page($overrides['page_title'] ?? ($overrides['title'] ?? '')),
         'type' => $type,
         'robots' => $robots,
         'canonical' => absolute_url($canonical),
         'schema' => $schema,
         'url' => absolute_url($canonical),
     ];
+}
+
+function seo_keywords_for_page(string $pageTitle = ''): string
+{
+    $pageTitle = strtolower($pageTitle);
+
+    if (str_contains($pageTitle, 'contact')) {
+        return 'Humara Shikshalya contact, NGO Delhi, volunteer, donate, partnership';
+    }
+    if (str_contains($pageTitle, 'blog')) {
+        return 'Humara Shikshalya blog, NGO updates, education stories, Delhi NGO';
+    }
+    if (str_contains($pageTitle, 'about')) {
+        return 'Humara Shikshalya about, NGO in Delhi, Section 8 NGO, education NGO';
+    }
+    if (str_contains($pageTitle, 'program')) {
+        return 'Humara Shikshalya programs, free education, women empowerment, child support';
+    }
+    if (str_contains($pageTitle, 'member')) {
+        return 'Humara Shikshalya member, volunteer NGO, support children, Delhi NGO';
+    }
+    if (str_contains($pageTitle, 'career')) {
+        return 'Humara Shikshalya careers, NGO jobs, Delhi NGO, apply now';
+    }
+
+    return 'Humara Shikshalya, NGO in Delhi, Section 8 NGO, free education, women empowerment';
 }
 
 function seo_organization_schema(): array
@@ -207,6 +234,7 @@ function seo_json_ld(array $meta, array $extra = []): array
         'url' => $meta['url'],
         'name' => $meta['title'],
         'description' => $meta['description'],
+        'publisher' => ['@id' => absolute_url('/') . '#organization'],
         'isPartOf' => ['@id' => absolute_url('/') . '#website'],
         'about' => ['@id' => absolute_url('/') . '#organization'],
         'inLanguage' => 'en-IN',

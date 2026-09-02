@@ -9,21 +9,21 @@
             </div>
             <div>
                 <h4>Explore</h4>
-                <a href="<?= url('index.php') ?>">Home</a>
-                <a href="<?= url('about.php') ?>">About Us</a>
-                <a href="<?= url('blog.php') ?>">Blog</a>
-                <a href="<?= url('member.php') ?>">Become a Member</a>
-                <a href="<?= url('career.php') ?>">Careers</a>
-                <a href="<?= url('contact.php') ?>">Contact</a>
+                <a href="<?= route('/') ?>">Home</a>
+                <a href="<?= route('about') ?>">About Us</a>
+                <a href="<?= route('blog') ?>">Blog</a>
+                <a href="<?= route('member') ?>">Become a Member</a>
+                <a href="<?= route('career') ?>">Careers</a>
+                <a href="<?= route('contact') ?>">Contact</a>
             </div>
             <div>
                 <h4>Get Involved</h4>
-                <a href="<?= url('contact.php') ?>">Donate</a>
-                <a href="<?= url('member.php') ?>">Volunteer</a>
-                <a href="<?= url('career.php') ?>">Careers</a>
-                <a href="<?= url('member.php') ?>">Become a Member</a>
-                <a href="<?= url('contact.php') ?>">Partner with us</a>
-                <a href="<?= url('admin/login.php') ?>">Blog Dashboard</a>
+                <a href="<?= route('contact') ?>">Donate</a>
+                <a href="<?= route('member') ?>">Volunteer</a>
+                <a href="<?= route('career') ?>">Careers</a>
+                <a href="<?= route('member') ?>">Become a Member</a>
+                <a href="<?= route('contact') ?>">Partner with us</a>
+                <a href="<?= route('admin/login.php') ?>">Blog Dashboard</a>
             </div>
             <div class="footer-contact">
                 <h4>Contact</h4>
@@ -37,9 +37,9 @@
             <div class="container footer-bottom-inner">
                 <p>&copy; <?= date('Y') ?> Humara Shikshalya (Regd.). All rights reserved.</p>
                 <nav class="footer-legal" aria-label="Legal">
-                    <a href="<?= url('privacy-policy.php') ?>">Privacy Policy</a>
+                    <a href="<?= route('privacy-policy') ?>">Privacy Policy</a>
                     <span aria-hidden="true">·</span>
-                    <a href="<?= url('terms-of-service.php') ?>">Terms of Service</a>
+                    <a href="<?= route('terms-of-service') ?>">Terms of Service</a>
                 </nav>
             </div>
         </div>

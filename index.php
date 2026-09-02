@@ -2,8 +2,8 @@
 require_once __DIR__ . '/includes/config.php';
 
 $hero = hero_content();
-$page_title_full = 'Humara Shikshalya (Regd.) | Education NGO in Delhi — Education. Dignity. Opportunity.';
-$page_desc = 'Humara Shikshalya is a registered Section 8 NGO in Laxmi Nagar, New Delhi offering free education centres, child development, women empowerment and community programmes.';
+$page_title = 'NGO in Delhi | Humara Shikshalya';
+$page_desc = 'Registered Section 8 NGO in Laxmi Nagar, New Delhi. Free education, child support, women empowerment and community care.';
 $page_image = $hero['banner_image'] ?? null;
 $page_schema = 'WebPage';
 $page_canonical = absolute_url('/');
@@ -19,7 +19,7 @@ $homePartners = array_slice($partners, 0, 6);
     <div class="hero-media">
         <img
             src="<?= e($hero['banner_image']) ?>"
-            alt="<?= e($hero['banner_alt'] ?? '') ?>"
+            alt="<?= e(image_alt_for_page('hero', $hero['banner_alt'] ?? 'Education and community support')) ?>"
             width="1920"
             height="1080"
             fetchpriority="high"
@@ -46,7 +46,7 @@ $homePartners = array_slice($partners, 0, 6);
     <?php site_shapes(); ?>
     <div class="container intro-grid">
         <div class="intro-visual">
-            <img src="https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1200&q=80" alt="Community education">
+            <img src="https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1200&q=80" alt="<?= e(image_alt_for_page('gallery', 'Community education session')) ?>">
             <div class="intro-badge">
                 <strong>3+</strong>
                 <span>Years of service</span>

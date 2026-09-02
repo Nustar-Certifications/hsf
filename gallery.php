@@ -1,6 +1,6 @@
 <?php
-$page_title = 'Awards & Recognition';
-$page_desc = 'Awards and recognition earned by Humara Shikshalya for education, child development and community work in Delhi.';
+$page_title = 'Awards | Humara Shikshalya';
+$page_desc = 'Awards and recognition for our education and community work.';
 require_once __DIR__ . '/includes/header.php';
 $images = gallery_images();
 ?>
@@ -23,7 +23,7 @@ $images = gallery_images();
         <div class="gallery-grid">
             <?php foreach ($images as $item): ?>
                 <a class="gallery-item" href="<?= e($item['src']) ?>" data-lightbox>
-                    <img src="<?= e($item['src']) ?>" alt="<?= e($item['alt']) ?>">
+                    <img src="<?= e($item['src']) ?>" alt="<?= e(image_alt_for_page('gallery', $item['alt'] ?: 'Gallery photo')) ?>">
                 </a>
             <?php endforeach; ?>
         </div>

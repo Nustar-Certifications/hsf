@@ -16,7 +16,7 @@ if (!$post) {
 }
 
 $page_title = $post['title'];
-$page_desc = excerpt($post['excerpt'] ?: $post['content'], 160);
+$page_desc = excerpt($post['excerpt'] ?: $post['content'], 150);
 $page_image = !empty($post['image']) ? $post['image'] : null;
 $page_og_type = 'article';
 $page_schema = 'WebPage';
@@ -55,7 +55,7 @@ require_once __DIR__ . '/includes/header.php';
     </header>
     <?php if ($post['image']): ?>
         <div class="container post-cover">
-            <img src="<?= e($post['image']) ?>" alt="<?= e($post['title']) ?>" itemprop="image">
+            <img src="<?= e($post['image']) ?>" alt="<?= e(image_alt_for_page('blog', $post['title'])) ?>" itemprop="image">
         </div>
     <?php endif; ?>
     <div class="container narrow post-content rich-text" itemprop="articleBody">

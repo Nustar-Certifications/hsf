@@ -1,6 +1,6 @@
 <?php
-$page_title = 'Our Team';
-$page_desc = 'Meet the Humara Shikshalya team — educators, organisers and volunteers building hope through education in Delhi.';
+$page_title = 'Team | Humara Shikshalya';
+$page_desc = 'Meet the educators, organisers and volunteers behind Humara Shikshalya.';
 require_once __DIR__ . '/includes/header.php';
 $members = published_team_members();
 ?>

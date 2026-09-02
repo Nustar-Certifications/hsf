@@ -1,6 +1,6 @@
 <?php
-$page_title = 'Partners';
-$page_desc = 'Partners and supporters standing with Humara Shikshalya to expand education and community care across Delhi.';
+$page_title = 'Partners | Humara Shikshalya';
+$page_desc = 'Meet the partners and supporters who stand with Humara Shikshalya.';
 require_once __DIR__ . '/includes/header.php';
 $partners = published_partners();
 ?>

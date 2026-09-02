@@ -83,6 +83,30 @@ define('SITE_MAP_QUERY', 'F-253, First Floor, F Block, Laxmi Nagar, New Delhi 11
 define('SITE_MAPS_URL', 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode(SITE_MAP_QUERY));
 define('SITE_MAPS_EMBED', 'https://maps.google.com/maps?q=' . rawurlencode(SITE_MAP_QUERY) . '&z=17&output=embed');
 
+// Always open live site on https://www...
+(static function (): void {
+    $host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+    if ($host === '' || in_array($host, ['localhost', '127.0.0.1'], true) || str_ends_with($host, '.local')) {
+        return;
+    }
+    if (!preg_match('/^(www\.)?humarashikshalya\.com$/i', $host)) {
+        return;
+    }
+
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || ((string) ($_SERVER['SERVER_PORT'] ?? '') === '443')
+        || (strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https');
+
+    $needsWww = !str_starts_with($host, 'www.');
+    if (!$needsWww && $https) {
+        return;
+    }
+
+    $uri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
+    header('Location: https://www.humarashikshalya.com' . $uri, true, 301);
+    exit;
+})();
+
 // Optional SMTP. Leave blank to use PHP mail(). For Gmail, use an App Password.
 define('SMTP_HOST', '');
 define('SMTP_PORT', 587);
@@ -111,10 +135,24 @@ function url(string $path = ''): string
 {
     $base = rtrim(BASE_URL, '/');
     $path = ltrim($path, '/');
+
+    if ($path === '' || $path === 'index.php') {
+        return $base === '' ? '/' : $base . '/';
+    }
+
+    if (str_ends_with($path, '.php')) {
+        $path = preg_replace('/\.php$/', '', $path) ?: $path;
+    }
+
     if ($base === '') {
         return '/' . $path;
     }
     return $base . '/' . $path;
+}
+
+function route(string $path = ''): string
+{
+    return url($path);
 }
 
 /**

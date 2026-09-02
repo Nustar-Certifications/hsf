@@ -65,6 +65,47 @@ function excerpt(string $text, int $len = 140): string
     return $cut . '...';
 }
 
+function image_alt_from_text(string $text, string $fallback = 'Humara Shikshalya'): string
+{
+    $text = trim(strip_tags(html_entity_decode($text, ENT_QUOTES, 'UTF-8')));
+    $text = preg_replace('/\s+/u', ' ', $text) ?? $text;
+    $text = trim($text);
+    if ($text === '') {
+        return $fallback;
+    }
+    return function_exists('mb_substr') ? mb_substr($text, 0, 140) : substr($text, 0, 140);
+}
+
+function image_alt_for_page(string $context, string $subject = ''): string
+{
+    $context = strtolower(trim($context));
+    $subject = trim($subject);
+
+    if ($subject === '') {
+        return 'Humara Shikshalya';
+    }
+
+    $subject = image_alt_from_text($subject, 'Humara Shikshalya');
+
+    if ($context === 'hero') {
+        return 'Hero image of ' . $subject;
+    }
+    if ($context === 'blog') {
+        return 'Blog image: ' . $subject;
+    }
+    if ($context === 'gallery') {
+        return 'Gallery photo: ' . $subject;
+    }
+    if ($context === 'member') {
+        return 'Member image: ' . $subject;
+    }
+    if ($context === 'team') {
+        return 'Team member: ' . $subject;
+    }
+
+    return $subject;
+}
+
 function html_is_empty(string $html): bool
 {
     $text = trim(html_entity_decode(strip_tags($html), ENT_QUOTES, 'UTF-8'));

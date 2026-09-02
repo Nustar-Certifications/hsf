@@ -111,6 +111,7 @@ require_once __DIR__ . '/header.php';
     <?php endif; ?>
     <label>Banner image alt text
         <input type="text" name="banner_alt" value="<?= e($hero['banner_alt'] ?? '') ?>" placeholder="Children studying">
+        <span class="field-caption">Describe the image clearly for accessibility and image SEO.</span>
     </label>
 
     <div class="form-row">

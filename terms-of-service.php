@@ -1,6 +1,6 @@
 <?php
-$page_title = 'Terms of Service';
-$page_desc = 'Terms of Service for using the Humara Shikshalya website, programmes and related services.';
+$page_title = 'Terms of Service | Humara Shikshalya';
+$page_desc = 'Terms of Service for using the Humara Shikshalya website and services.';
 $page_robots = 'index, follow';
 require_once __DIR__ . '/includes/header.php';
 ?>

@@ -104,6 +104,7 @@ require_once __DIR__ . '/header.php';
             <input type="text" name="image_url" value="<?= e($post['image']) ?>" placeholder="https://...">
         </label>
     </div>
+    <p class="field-caption">Tip: choose a clear image and add a descriptive alt text in the story content or excerpt.</p>
     <label>Status
         <select name="status">
             <option value="published" <?= $post['status'] === 'published' ? 'selected' : '' ?>>Published</option>

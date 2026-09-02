@@ -1,6 +1,6 @@
 <?php
-$page_title = 'Blog';
-$page_desc = 'Stories, field notes and updates from Humara Shikshalya — education, volunteering and community impact in Delhi.';
+$page_title = 'Blog | Humara Shikshalya';
+$page_desc = 'Stories, updates and field notes from Humara Shikshalya.';
 $page_schema = 'CollectionPage';
 require_once __DIR__ . '/includes/header.php';
 $posts = published_posts();
@@ -25,7 +25,7 @@ $posts = published_posts();
                 <?php foreach ($posts as $post): ?>
                     <article class="blog-card">
                         <a class="blog-thumb" href="<?= url('blog-single.php?slug=' . urlencode($post['slug'])) ?>">
-                            <img src="<?= e($post['image'] ?: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=900&q=80') ?>" alt="<?= e($post['title']) ?>">
+                            <img src="<?= e($post['image'] ?: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=900&q=80') ?>" alt="<?= e(image_alt_for_page('blog', $post['title'])) ?>">
                         </a>
                         <div class="blog-body">
                             <time><?= format_date($post['created_at']) ?></time>
