@@ -1,6 +1,6 @@
 <?php
-$page_title = 'Award & Recognition';
-$page_desc = 'Awards and recognition received by Humara Shikshalya for education, child development and community work.';
+$page_title = 'Awards & Recognition';
+$page_desc = 'Awards and recognition earned by Humara Shikshalya for education, child development and community work in Delhi.';
 require_once __DIR__ . '/includes/header.php';
 $images = gallery_images();
 ?>

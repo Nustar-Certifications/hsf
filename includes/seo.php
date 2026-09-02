@@ -1,0 +1,322 @@
+<?php
+
+/**
+ * Absolute public URL for SEO tags (canonical, Open Graph, sitemap).
+ * Converts app paths like /hsf/about.php to SITE_URL/about.php.
+ */
+function absolute_url(string $path = ''): string
+{
+    if ($path !== '' && preg_match('#^https?://#i', $path)) {
+        return $path;
+    }
+
+    $base = rtrim(BASE_URL, '/');
+    if ($base !== '' && ($path === $base || str_starts_with($path, $base . '/'))) {
+        $path = substr($path, strlen($base)) ?: '/';
+    }
+
+    if ($path === '' || $path === '/') {
+        return rtrim(SITE_URL, '/') . '/';
+    }
+
+    return rtrim(SITE_URL, '/') . '/' . ltrim($path, '/');
+}
+
+function current_request_path(): string
+{
+    $uri = $_SERVER['REQUEST_URI'] ?? '/';
+    $path = parse_url($uri, PHP_URL_PATH);
+    return is_string($path) && $path !== '' ? $path : '/';
+}
+
+function current_canonical_url(?string $override = null): string
+{
+    if ($override) {
+        return absolute_url($override);
+    }
+
+    $script = basename($_SERVER['PHP_SELF'] ?? 'index.php');
+    $query = [];
+
+    if ($script === 'blog-single.php') {
+        $slug = trim((string) ($_GET['slug'] ?? ''));
+        if ($slug !== '') {
+            return absolute_url(url('blog-single.php?slug=' . rawurlencode($slug)));
+        }
+    }
+
+    if ($script === 'index.php') {
+        return absolute_url('/');
+    }
+
+    return absolute_url(url($script));
+}
+
+function seo_defaults(): array
+{
+    $defaultDesc = 'Humara Shikshalya is a registered Section 8 NGO in Delhi working for free education, child development, women empowerment and community care.';
+    $defaultImage = absolute_url(url('assets/img/logo.png'));
+
+    return [
+        'title' => SITE_NAME . ' (Regd.) | ' . SITE_TAGLINE,
+        'description' => $defaultDesc,
+        'image' => $defaultImage,
+        'type' => 'website',
+        'robots' => 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+        'canonical' => current_canonical_url(),
+        'schema' => 'WebPage',
+    ];
+}
+
+function seo_build_meta(array $overrides = []): array
+{
+    $defaults = seo_defaults();
+    $title = $overrides['title'] ?? null;
+    $description = $overrides['description'] ?? null;
+    $image = $overrides['image'] ?? null;
+    $type = $overrides['type'] ?? $defaults['type'];
+    $robots = $overrides['robots'] ?? $defaults['robots'];
+    $canonical = $overrides['canonical'] ?? $defaults['canonical'];
+    $schema = $overrides['schema'] ?? $defaults['schema'];
+
+    if (!$title) {
+        $pageTitle = $overrides['page_title'] ?? null;
+        $title = $pageTitle
+            ? $pageTitle . ' | Humara Shikshalya (Regd.)'
+            : $defaults['title'];
+    }
+
+    if (!$description) {
+        $description = $overrides['page_desc'] ?? $defaults['description'];
+    }
+
+    $description = excerpt((string) $description, 160);
+
+    if (!$image) {
+        $image = $defaults['image'];
+    } else {
+        $image = absolute_url($image);
+    }
+
+    return [
+        'title' => $title,
+        'description' => $description,
+        'image' => $image,
+        'type' => $type,
+        'robots' => $robots,
+        'canonical' => absolute_url($canonical),
+        'schema' => $schema,
+        'url' => absolute_url($canonical),
+    ];
+}
+
+function seo_organization_schema(): array
+{
+    $sameAs = [];
+    foreach (social_channels() as $channel) {
+        if (!empty($channel['url'])) {
+            $sameAs[] = $channel['url'];
+        }
+    }
+
+    return [
+        '@type' => 'NGO',
+        '@id' => absolute_url('/') . '#organization',
+        'name' => SITE_NAME . ' (Regd.)',
+        'alternateName' => 'Humara Shikshalya Foundation',
+        'url' => absolute_url('/'),
+        'logo' => [
+            '@type' => 'ImageObject',
+            'url' => absolute_url(url('assets/img/logo.png')),
+        ],
+        'image' => absolute_url(url('assets/img/logo.png')),
+        'description' => 'Registered Section 8 NGO in New Delhi working for education, child development, women empowerment and community health.',
+        'email' => SITE_EMAIL,
+        'telephone' => SITE_PHONE_TEL,
+        'address' => [
+            '@type' => 'PostalAddress',
+            'streetAddress' => 'F-253, First Floor, F Block, Laxmi Nagar',
+            'addressLocality' => 'New Delhi',
+            'addressRegion' => 'Delhi',
+            'postalCode' => '110031',
+            'addressCountry' => 'IN',
+        ],
+        'geo' => [
+            '@type' => 'GeoCoordinates',
+            'addressCountry' => 'IN',
+        ],
+        'sameAs' => array_values(array_unique($sameAs)),
+        'areaServed' => [
+            '@type' => 'AdministrativeArea',
+            'name' => 'Delhi, India',
+        ],
+        'slogan' => SITE_TAGLINE,
+        'foundingLocation' => [
+            '@type' => 'Place',
+            'name' => 'New Delhi, India',
+        ],
+    ];
+}
+
+function seo_website_schema(): array
+{
+    return [
+        '@type' => 'WebSite',
+        '@id' => absolute_url('/') . '#website',
+        'url' => absolute_url('/'),
+        'name' => SITE_NAME,
+        'description' => SITE_TAGLINE,
+        'publisher' => ['@id' => absolute_url('/') . '#organization'],
+        'inLanguage' => 'en-IN',
+    ];
+}
+
+function seo_breadcrumb_schema(array $items): array
+{
+    $list = [];
+    $position = 1;
+    foreach ($items as $item) {
+        $list[] = [
+            '@type' => 'ListItem',
+            'position' => $position++,
+            'name' => $item['name'],
+            'item' => absolute_url($item['url']),
+        ];
+    }
+
+    $lastUrl = absolute_url($items[count($items) - 1]['url'] ?? '/');
+
+    return [
+        '@type' => 'BreadcrumbList',
+        '@id' => $lastUrl . '#breadcrumb',
+        'itemListElement' => $list,
+    ];
+}
+
+function seo_json_ld(array $meta, array $extra = []): array
+{
+    $graph = [
+        seo_organization_schema(),
+        seo_website_schema(),
+    ];
+
+    $pageType = $meta['schema'] ?? 'WebPage';
+    $page = [
+        '@type' => $pageType,
+        '@id' => $meta['url'] . '#webpage',
+        'url' => $meta['url'],
+        'name' => $meta['title'],
+        'description' => $meta['description'],
+        'isPartOf' => ['@id' => absolute_url('/') . '#website'],
+        'about' => ['@id' => absolute_url('/') . '#organization'],
+        'inLanguage' => 'en-IN',
+    ];
+
+    if (!empty($meta['image'])) {
+        $page['primaryImageOfPage'] = [
+            '@type' => 'ImageObject',
+            'url' => $meta['image'],
+        ];
+    }
+
+    if ($pageType === 'ContactPage') {
+        $page['mainEntity'] = ['@id' => absolute_url('/') . '#organization'];
+    }
+
+    $graph[] = $page;
+
+    if (!empty($extra['breadcrumbs'])) {
+        $graph[] = seo_breadcrumb_schema($extra['breadcrumbs']);
+    }
+
+    if (!empty($extra['article'])) {
+        $article = $extra['article'];
+        $blogPosting = [
+            '@type' => 'BlogPosting',
+            '@id' => $meta['url'] . '#article',
+            'mainEntityOfPage' => [
+                '@type' => 'WebPage',
+                '@id' => $meta['url'],
+            ],
+            'headline' => $article['headline'],
+            'description' => $meta['description'],
+            'image' => array_values(array_filter([$meta['image']])),
+            'datePublished' => $article['datePublished'] ?? null,
+            'dateModified' => $article['dateModified'] ?? ($article['datePublished'] ?? null),
+            'author' => [
+                '@type' => 'Organization',
+                'name' => SITE_NAME,
+                '@id' => absolute_url('/') . '#organization',
+            ],
+            'publisher' => [
+                '@type' => 'Organization',
+                'name' => SITE_NAME . ' (Regd.)',
+                '@id' => absolute_url('/') . '#organization',
+                'logo' => [
+                    '@type' => 'ImageObject',
+                    'url' => absolute_url(url('assets/img/logo.png')),
+                ],
+            ],
+            'isPartOf' => ['@id' => absolute_url('/') . '#website'],
+            'inLanguage' => 'en-IN',
+        ];
+        $graph[] = array_filter($blogPosting, static fn($v) => $v !== null && $v !== []);
+    }
+
+    return [
+        '@context' => 'https://schema.org',
+        '@graph' => array_values(array_filter($graph)),
+    ];
+}
+
+function render_seo_head(array $meta, array $extra = []): void
+{
+    $jsonLd = seo_json_ld($meta, $extra);
+    ?>
+    <title><?= e($meta['title']) ?></title>
+    <meta name="description" content="<?= e($meta['description']) ?>">
+    <meta name="robots" content="<?= e($meta['robots']) ?>">
+    <meta name="googlebot" content="<?= e($meta['robots']) ?>">
+    <meta name="author" content="<?= e(SITE_NAME) ?>">
+    <meta name="theme-color" content="#b91c1c">
+    <link rel="canonical" href="<?= e($meta['canonical']) ?>">
+
+    <meta property="og:locale" content="en_IN">
+    <meta property="og:type" content="<?= e($meta['type']) ?>">
+    <meta property="og:site_name" content="<?= e(SITE_NAME) ?>">
+    <meta property="og:title" content="<?= e($meta['title']) ?>">
+    <meta property="og:description" content="<?= e($meta['description']) ?>">
+    <meta property="og:url" content="<?= e($meta['canonical']) ?>">
+    <meta property="og:image" content="<?= e($meta['image']) ?>">
+    <meta property="og:image:alt" content="<?= e($meta['title']) ?>">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="<?= e($meta['title']) ?>">
+    <meta name="twitter:description" content="<?= e($meta['description']) ?>">
+    <meta name="twitter:image" content="<?= e($meta['image']) ?>">
+    <meta name="twitter:image:alt" content="<?= e($meta['title']) ?>">
+
+    <link rel="alternate" hreflang="en-IN" href="<?= e($meta['canonical']) ?>">
+    <link rel="alternate" hreflang="x-default" href="<?= e($meta['canonical']) ?>">
+
+    <script type="application/ld+json"><?= json_encode($jsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+    <?php
+}
+
+function sitemap_public_pages(): array
+{
+    return [
+        ['loc' => absolute_url('/'), 'priority' => '1.0', 'changefreq' => 'weekly'],
+        ['loc' => absolute_url(url('about.php')), 'priority' => '0.9', 'changefreq' => 'monthly'],
+        ['loc' => absolute_url(url('programs.php')), 'priority' => '0.9', 'changefreq' => 'weekly'],
+        ['loc' => absolute_url(url('team.php')), 'priority' => '0.8', 'changefreq' => 'monthly'],
+        ['loc' => absolute_url(url('partners.php')), 'priority' => '0.7', 'changefreq' => 'monthly'],
+        ['loc' => absolute_url(url('gallery.php')), 'priority' => '0.7', 'changefreq' => 'monthly'],
+        ['loc' => absolute_url(url('blog.php')), 'priority' => '0.8', 'changefreq' => 'weekly'],
+        ['loc' => absolute_url(url('member.php')), 'priority' => '0.8', 'changefreq' => 'monthly'],
+        ['loc' => absolute_url(url('contact.php')), 'priority' => '0.9', 'changefreq' => 'monthly'],
+        ['loc' => absolute_url(url('career.php')), 'priority' => '0.7', 'changefreq' => 'weekly'],
+        ['loc' => absolute_url(url('privacy-policy.php')), 'priority' => '0.3', 'changefreq' => 'yearly'],
+        ['loc' => absolute_url(url('terms-of-service.php')), 'priority' => '0.3', 'changefreq' => 'yearly'],
+    ];
+}

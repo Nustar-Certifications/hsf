@@ -1,12 +1,39 @@
-<?php require_once __DIR__ . '/config.php'; ?>
+<?php
+require_once __DIR__ . '/config.php';
+
+$seoMeta = seo_build_meta([
+    'title' => $page_title_full ?? null,
+    'page_title' => $page_title ?? null,
+    'page_desc' => $page_desc ?? null,
+    'description' => $page_desc ?? null,
+    'image' => $page_image ?? null,
+    'type' => $page_og_type ?? 'website',
+    'robots' => $page_robots ?? null,
+    'canonical' => $page_canonical ?? current_canonical_url(),
+    'schema' => $page_schema ?? 'WebPage',
+]);
+
+$seoExtra = $seo_extra ?? [];
+if (empty($seoExtra['breadcrumbs'])) {
+    $script = basename($_SERVER['PHP_SELF'] ?? 'index.php');
+    $crumbs = [['name' => 'Home', 'url' => absolute_url('/')]];
+    if ($script !== 'index.php') {
+        $crumbs[] = [
+            'name' => $page_title ?? $seoMeta['title'],
+            'url' => $seoMeta['canonical'],
+        ];
+    }
+    $seoExtra['breadcrumbs'] = $crumbs;
+}
+?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-IN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= e($page_title ?? SITE_NAME) ?> | Humara Shikshalya (Regd.)</title>
-    <meta name="description" content="<?= e($page_desc ?? 'Humara Shikshalya is a registered NGO working for education, child development and community empowerment.') ?>">
-    <link rel="icon" href="<?= url('assets/img/logo.png') ?>">
+    <?php render_seo_head($seoMeta, $seoExtra); ?>
+    <link rel="icon" href="<?= url('assets/img/logo.png') ?>" type="image/png">
+    <link rel="apple-touch-icon" href="<?= url('assets/img/logo.png') ?>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">

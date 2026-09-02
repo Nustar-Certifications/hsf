@@ -1,6 +1,6 @@
 <?php
 $page_title = 'Our Programs';
-$page_desc = 'Education, women empowerment, health and community programmes from Humara Shikshalya.';
+$page_desc = 'Explore Humara Shikshalya programmes for free education, women empowerment, health awareness and community development in Delhi.';
 require_once __DIR__ . '/includes/header.php';
 $programs = published_programs();
 ?>

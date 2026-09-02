@@ -98,7 +98,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $page_title = 'Become a Member';
-$page_desc = 'Join Humara Shikshalya as a member or volunteer. Teach, fundraise, mentor youth, or spend a day with our children.';
+$page_desc = 'Become a Humara Shikshalya member or volunteer — teach, fundraise, mentor youth, or spend a day with our children in Delhi.';
+$page_image = 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1800&q=80';
 require_once __DIR__ . '/includes/header.php';
 $today = date('Y-m-d');
 ?>

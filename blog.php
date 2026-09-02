@@ -1,6 +1,7 @@
 <?php
 $page_title = 'Blog';
-$page_desc = 'Stories, updates and field notes from Humara Shikshalya.';
+$page_desc = 'Stories, field notes and updates from Humara Shikshalya — education, volunteering and community impact in Delhi.';
+$page_schema = 'CollectionPage';
 require_once __DIR__ . '/includes/header.php';
 $posts = published_posts();
 ?>

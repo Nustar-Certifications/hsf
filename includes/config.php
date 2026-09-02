@@ -39,6 +39,8 @@ define('SITE_WHATSAPP_TEXT', 'Hello Humara Shikshalya, I would like to know more
 define('SITE_WHATSAPP_URL', 'https://wa.me/' . SITE_WHATSAPP . '?text=' . rawurlencode(SITE_WHATSAPP_TEXT));
 define('SITE_ADDRESS', 'F-253, First Floor, F Block, Laxmi Nagar, New Delhi (East) 110031');
 define('SITE_WEBSITE', 'https://www.humarashikshalya.com/');
+// Public origin for canonical / Open Graph / sitemap (override in .env if needed)
+define('SITE_URL', rtrim($_ENV['SITE_URL'] ?? getenv('SITE_URL') ?: 'https://www.humarashikshalya.com', '/'));
 define('SITE_MAP_QUERY', 'F-253, First Floor, F Block, Laxmi Nagar, New Delhi 110031');
 define('SITE_MAPS_URL', 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode(SITE_MAP_QUERY));
 define('SITE_MAPS_EMBED', 'https://maps.google.com/maps?q=' . rawurlencode(SITE_MAP_QUERY) . '&z=17&output=embed');
@@ -83,3 +85,4 @@ function is_active(string $file): string
 }
 
 require_once __DIR__ . '/functions.php';
+require_once __DIR__ . '/seo.php';

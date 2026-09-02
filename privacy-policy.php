@@ -1,6 +1,7 @@
 <?php
 $page_title = 'Privacy Policy';
-$page_desc = 'How Humara Shikshalya collects, uses and protects your information.';
+$page_desc = 'Privacy Policy of Humara Shikshalya — how we collect, use and protect your personal information.';
+$page_robots = 'index, follow';
 require_once __DIR__ . '/includes/header.php';
 ?>
 

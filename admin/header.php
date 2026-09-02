@@ -8,6 +8,8 @@ $adminPage = $adminPage ?? 'dashboard';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($adminTitle ?? 'Dashboard') ?> | Humara Shikshalya</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="googlebot" content="noindex, nofollow">
     <link rel="icon" href="<?= url('assets/img/logo.png') ?>">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= url('assets/css/admin.css') ?>">

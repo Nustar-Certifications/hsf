@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin/
+Disallow: /hsf/admin/
+Disallow: /includes/
+Disallow: /hsf/includes/
+Disallow: /sql/
+Disallow: /hsf/sql/
+Disallow: /uploads/careers/
+Disallow: /hsf/uploads/careers/
+Disallow: /uploads/members/
+Disallow: /hsf/uploads/members/
+
+Sitemap: https://www.humarashikshalya.com/sitemap.php

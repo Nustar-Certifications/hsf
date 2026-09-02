@@ -54,8 +54,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $sent = false;
 }
 
-$page_title = 'Contact';
-$page_desc = 'Contact Humara Shikshalya for donations, volunteering, partnerships and general queries.';
+$page_title = 'Contact Us';
+$page_desc = 'Contact Humara Shikshalya in Laxmi Nagar, New Delhi for donations, volunteering, partnerships and general queries.';
+$page_schema = 'ContactPage';
 require_once __DIR__ . '/includes/header.php';
 ?>
 

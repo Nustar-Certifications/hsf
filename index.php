@@ -1,13 +1,18 @@
 <?php
-$page_title = 'Home';
-$page_desc = 'Humara Shikshalya — a registered NGO creating brighter futures through education and community care.';
+require_once __DIR__ . '/includes/config.php';
+
+$hero = hero_content();
+$page_title_full = 'Humara Shikshalya (Regd.) | Education NGO in Delhi — Education. Dignity. Opportunity.';
+$page_desc = 'Humara Shikshalya is a registered Section 8 NGO in Laxmi Nagar, New Delhi offering free education centres, child development, women empowerment and community programmes.';
+$page_image = $hero['banner_image'] ?? null;
+$page_schema = 'WebPage';
+$page_canonical = absolute_url('/');
 require_once __DIR__ . '/includes/header.php';
 $posts = published_posts(3);
 $programs = published_programs(12);
 $testimonials = published_testimonials();
 $partners = published_partners();
 $homePartners = array_slice($partners, 0, 6);
-$hero = hero_content();
 ?>
 
 <section class="hero">

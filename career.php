@@ -82,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $page_title = 'Careers';
-$page_desc = 'Join Humara Shikshalya. Apply for open roles and help us build classrooms of hope.';
+$page_desc = 'Careers at Humara Shikshalya — apply for open roles and help build classrooms of hope for children in Delhi.';
 require_once __DIR__ . '/includes/header.php';
 ?>
 
