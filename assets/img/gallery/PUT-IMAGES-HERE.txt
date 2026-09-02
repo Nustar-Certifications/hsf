@@ -1,0 +1,2 @@
+# Gallery photos are now managed from the admin dashboard (Gallery).
+# Existing images in this folder are imported once if the gallery is empty.

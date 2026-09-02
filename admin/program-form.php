@@ -1,0 +1,147 @@
+<?php
+require_once __DIR__ . '/auth.php';
+ensure_programs_table();
+
+$id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+$item = [
+    'title' => '',
+    'description' => '',
+    'image' => '',
+    'icon' => 'education',
+    'link_url' => '',
+    'status' => 'published',
+    'sort_order' => 0,
+];
+$icons = program_icons();
+
+if ($id) {
+    $stmt = db()->prepare('SELECT * FROM programs WHERE id = ? AND deleted_at IS NULL');
+    $stmt->execute([$id]);
+    $found = $stmt->fetch();
+    if (!$found) {
+        flash('err', 'Program not found.');
+        header('Location: ' . url('admin/programs.php'));
+        exit;
+    }
+    $item = $found;
+} else {
+    $item['sort_order'] = (int) db()->query('SELECT COALESCE(MAX(sort_order), 0) + 1 FROM programs WHERE deleted_at IS NULL')->fetchColumn();
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $title = trim($_POST['title'] ?? '');
+    $description = '';
+    $icon = trim($_POST['icon'] ?? 'education');
+    if (!isset($icons[$icon])) {
+        $icon = 'education';
+    }
+    $link_url = trim($_POST['link_url'] ?? '');
+    $status = ($_POST['status'] ?? 'published') === 'draft' ? 'draft' : 'published';
+    $sort_order = (int) ($_POST['sort_order'] ?? 0);
+    $image = $item['image'] ?? '';
+    $error = '';
+
+    if ($title === '') {
+        $error = 'Title is required.';
+    } else {
+        $uploadDir = ROOT_PATH . '/uploads/programs';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0775, true);
+        }
+
+        $allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+        if (!empty($_FILES['image']['name']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
+            $ext = strtolower(pathinfo($_FILES['image']['name'], PATHINFO_EXTENSION));
+            if (!in_array($ext, $allowed, true) || $_FILES['image']['size'] > 4 * 1024 * 1024) {
+                $error = 'Please upload a JPG, PNG or WEBP image under 4MB.';
+            } else {
+                $fileName = 'program-' . time() . '-' . bin2hex(random_bytes(3)) . '.' . $ext;
+                $dest = $uploadDir . '/' . $fileName;
+                if (move_uploaded_file($_FILES['image']['tmp_name'], $dest)) {
+                    if ($image !== '') {
+                        delete_local_upload($image);
+                    }
+                    $image = url('uploads/programs/' . $fileName);
+                }
+            }
+        } elseif (trim($_POST['image_url'] ?? '') !== '') {
+            $newUrl = trim($_POST['image_url']);
+            if ($newUrl !== $image) {
+                delete_local_upload($image);
+                $image = $newUrl;
+            }
+        }
+
+        if ($error === '' && $image === '') {
+            $error = 'Please upload a photo or paste an image URL.';
+        }
+
+        if ($error === '') {
+            if ($id) {
+                $stmt = db()->prepare('UPDATE programs SET title=?, description=?, image=?, icon=?, link_url=?, status=?, sort_order=? WHERE id=?');
+                $stmt->execute([$title, $description, $image, $icon, $link_url !== '' ? $link_url : null, $status, $sort_order, $id]);
+                flash('ok', 'Program updated.');
+            } else {
+                $stmt = db()->prepare('INSERT INTO programs (title, description, image, icon, link_url, status, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)');
+                $stmt->execute([$title, $description, $image, $icon, $link_url !== '' ? $link_url : null, $status, $sort_order]);
+                flash('ok', 'Program saved.');
+            }
+            header('Location: ' . url('admin/programs.php'));
+            exit;
+        }
+    }
+
+    if ($error !== '') {
+        flash('err', $error);
+    }
+    $item = compact('title', 'description', 'image', 'icon', 'link_url', 'status', 'sort_order') + ['id' => $id];
+}
+
+$adminTitle = $id ? 'Edit program' : 'Add program';
+$adminPage = 'programs';
+require_once __DIR__ . '/header.php';
+?>
+
+<h1><?= $id ? 'Edit program' : 'Add program' ?></h1>
+<p class="lead"><?= $id ? 'Update the photo, title, icon or display order.' : 'Add a programme card with photo and title. The first 3 published items appear on the homepage; all of them show on the Programs page.' ?></p>
+
+<form class="admin-form" method="post" enctype="multipart/form-data">
+    <label>Title
+        <input type="text" name="title" required value="<?= e($item['title']) ?>" placeholder="Education for Every Child">
+    </label>
+    <label><?= $id ? 'Replace photo' : 'Upload photo' ?>
+        <input type="file" name="image" accept="image/*">
+    </label>
+    <label>Or paste photo URL
+        <input type="text" name="image_url" value="<?= e($item['image']) ?>" placeholder="https://...">
+    </label>
+    <?php if (!empty($item['image'])): ?>
+        <p class="lead">Current photo:<br><img class="gallery-preview-thumb" src="<?= e($item['image']) ?>" alt=""></p>
+    <?php endif; ?>
+    <div class="form-row">
+        <label>Icon
+            <select name="icon">
+                <?php foreach ($icons as $key => $label): ?>
+                    <option value="<?= e($key) ?>" <?= ($item['icon'] ?? '') === $key ? 'selected' : '' ?>><?= e($label) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <label>Link (optional)
+            <input type="text" name="link_url" value="<?= e($item['link_url'] ?? '') ?>" placeholder="about.php or https://...">
+        </label>
+    </div>
+    <div class="form-row">
+        <label>Status
+            <select name="status">
+                <option value="published" <?= $item['status'] === 'published' ? 'selected' : '' ?>>Published</option>
+                <option value="draft" <?= $item['status'] === 'draft' ? 'selected' : '' ?>>Draft</option>
+            </select>
+        </label>
+        <label>Display order
+            <input type="number" name="sort_order" min="0" value="<?= (int) $item['sort_order'] ?>">
+        </label>
+    </div>
+    <button class="btn" type="submit"><?= $id ? 'Save program' : 'Save program' ?></button>
+</form>
+
+<?php require_once __DIR__ . '/footer.php'; ?>
