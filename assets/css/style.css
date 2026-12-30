@@ -657,6 +657,11 @@ body.nav-open .nav-toggle span:nth-child(3) {
     touch-action: pan-x;
 }
 .testimonial-slider.is-slider .testimonial-track::-webkit-scrollbar { display: none; }
+.testimonial-slider.is-slider .testimonial-track.is-auto {
+    scroll-snap-type: none;
+    scroll-behavior: auto;
+    overflow-anchor: none;
+}
 .testimonial-slider.is-slider .testimonial-track.is-dragging {
     cursor: grabbing;
     scroll-snap-type: none;

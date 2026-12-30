@@ -298,56 +298,179 @@ document.addEventListener('DOMContentLoaded', () => {
         const nextBtn = slider.querySelector('.testimonial-nav.next');
         if (!track || !prevBtn || !nextBtn) return;
 
-        const cardStep = () => {
-            const card = track.querySelector(cardSelector);
-            if (!card) return 0;
-            const gap = parseFloat(getComputedStyle(track).gap) || 24;
-            return card.getBoundingClientRect().width + gap;
+        const cards = [...track.querySelectorAll(cardSelector)];
+        if (cards.length < 2) return;
+
+        const speed = 35; // auto-slide speed in pixels per second
+        const resumeDelay = 1500;
+        const glideDuration = 600;
+
+        // Copies on both sides let the track loop seamlessly in either direction.
+        const makeCopies = () => {
+            const fragment = document.createDocumentFragment();
+            cards.forEach((card) => {
+                const copy = card.cloneNode(true);
+                copy.setAttribute('aria-hidden', 'true');
+                copy.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+                copy.querySelectorAll('a, button, input, select, textarea, [tabindex]').forEach((el) => {
+                    el.setAttribute('tabindex', '-1');
+                });
+                fragment.appendChild(copy);
+            });
+            return fragment;
         };
-        const updateNav = () => {
-            const max = track.scrollWidth - track.clientWidth - 4;
-            const canScroll = max > 0;
-            slider.classList.toggle('is-overflow', canScroll);
-            prevBtn.disabled = !canScroll || track.scrollLeft <= 4;
-            nextBtn.disabled = !canScroll || track.scrollLeft >= max;
+        track.prepend(makeCopies());
+        track.append(makeCopies());
+        track.classList.add('is-auto');
+        slider.classList.add('is-overflow');
+
+        let loopWidth = 0;
+        let step = 0;
+        let pos = 0;
+        let applied = 0;
+        let glide = null;
+        let holdUntil = 0;
+        let hovering = false;
+        let focused = false;
+        let touching = false;
+        let dragging = false;
+        let inView = true;
+        let lastFrame = 0;
+        let startX = 0;
+        let startScroll = 0;
+
+        const hold = () => { holdUntil = performance.now() + resumeDelay; };
+
+        const apply = () => {
+            if (loopWidth > 0) {
+                const shift = Math.floor((pos - loopWidth) / loopWidth) * loopWidth;
+                if (shift) {
+                    pos -= shift;
+                    startScroll -= shift;
+                    if (glide) {
+                        glide.from -= shift;
+                        glide.to -= shift;
+                    }
+                }
+            }
+            track.scrollLeft = pos;
+            applied = track.scrollLeft;
         };
+
+        const measure = () => {
+            const first = track.children[0].getBoundingClientRect().left;
+            const width = cards[0].getBoundingClientRect().left - first;
+            if (width <= 0 || Math.abs(width - loopWidth) < 0.5) return;
+            const progress = loopWidth > 0 ? (pos - loopWidth) / loopWidth : 0;
+            loopWidth = width;
+            step = width / cards.length;
+            glide = null;
+            pos = loopWidth * (1 + progress);
+            apply();
+        };
+
+        // Pick up movement that came from touch swipes, trackpads or the keyboard.
+        const syncExternal = () => {
+            if (Math.abs(track.scrollLeft - applied) <= 1.5) return;
+            pos = track.scrollLeft;
+            glide = null;
+            hold();
+            apply();
+        };
+
         const scrollByCards = (dir) => {
-            track.scrollBy({ left: dir * cardStep(), behavior: 'smooth' });
+            if (!step) return;
+            syncExternal();
+            const base = (glide ? glide.to : pos) / step;
+            const index = dir > 0 ? Math.floor(base + 0.05) + 1 : Math.ceil(base - 0.05) - 1;
+            glide = { from: pos, to: index * step, start: performance.now() };
+        };
+
+        const tick = (now) => {
+            const dt = lastFrame ? Math.min(now - lastFrame, 100) : 0;
+            lastFrame = now;
+            syncExternal();
+
+            if (glide) {
+                const t = Math.min(Math.max((now - glide.start) / glideDuration, 0), 1);
+                const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+                pos = glide.from + (glide.to - glide.from) * eased;
+                if (t === 1) {
+                    glide = null;
+                    hold();
+                }
+                apply();
+            } else if (inView && !hovering && !focused && !touching && !dragging && now >= holdUntil) {
+                pos += (speed * dt) / 1000;
+                apply();
+            }
+            requestAnimationFrame(tick);
         };
 
         prevBtn.addEventListener('click', () => scrollByCards(-1));
         nextBtn.addEventListener('click', () => scrollByCards(1));
-        track.addEventListener('scroll', updateNav, { passive: true });
-        window.addEventListener('resize', updateNav);
-        updateNav();
+        track.addEventListener('scroll', syncExternal, { passive: true });
+        window.addEventListener('resize', measure);
+        if (window.ResizeObserver) new ResizeObserver(measure).observe(track);
 
-        let dragging = false;
-        let startX = 0;
-        let startScroll = 0;
+        new IntersectionObserver((entries) => {
+            inView = entries[entries.length - 1].isIntersecting;
+        }).observe(track);
 
-        track.addEventListener('pointerdown', (e) => {
-            if (e.pointerType === 'touch') return;
-            dragging = true;
-            startX = e.clientX;
-            startScroll = track.scrollLeft;
-            track.classList.add('is-dragging');
-            track.setPointerCapture(e.pointerId);
+        track.addEventListener('pointerenter', (e) => {
+            if (e.pointerType === 'mouse') hovering = true;
         });
-        track.addEventListener('pointermove', (e) => {
-            if (!dragging) return;
-            track.scrollLeft = startScroll - (e.clientX - startX);
+        track.addEventListener('pointerleave', (e) => {
+            if (e.pointerType === 'mouse') hovering = false;
+        });
+        track.addEventListener('focusin', (e) => {
+            focused = e.target !== track && e.target.matches(':focus-visible');
+        });
+        track.addEventListener('focusout', () => { focused = false; });
+
+        track.addEventListener('touchstart', () => {
+            touching = true;
+            glide = null;
+        }, { passive: true });
+        const endTouch = () => {
+            touching = false;
+            hold();
+        };
+        track.addEventListener('touchend', endTouch, { passive: true });
+        track.addEventListener('touchcancel', endTouch, { passive: true });
+
+        track.addEventListener('dragstart', (e) => e.preventDefault());
+        track.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'touch' || e.button !== 0) return;
+            syncExternal();
+            dragging = true;
+            glide = null;
+            startX = e.clientX;
+            startScroll = pos;
+            track.classList.add('is-dragging');
+            if (!e.target.closest('a, button')) track.setPointerCapture(e.pointerId);
         });
         const endDrag = () => {
             if (!dragging) return;
             dragging = false;
             track.classList.remove('is-dragging');
-            const step = cardStep();
-            if (!step) return;
-            const index = Math.round(track.scrollLeft / step);
-            track.scrollTo({ left: index * step, behavior: 'smooth' });
+            hold();
         };
-        track.addEventListener('pointerup', endDrag);
-        track.addEventListener('pointercancel', endDrag);
+        track.addEventListener('pointermove', (e) => {
+            if (!dragging) return;
+            if (e.buttons === 0) {
+                endDrag();
+                return;
+            }
+            pos = startScroll - (e.clientX - startX);
+            apply();
+        });
+        track.addEventListener('lostpointercapture', endDrag);
+        window.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointercancel', endDrag);
+
+        measure();
+        requestAnimationFrame(tick);
     };
 
     const testimonialSlider = document.querySelector('.testimonial-slider.is-slider');
