@@ -1753,12 +1753,16 @@ body.celebrate-success-open { overflow: hidden; }
     box-shadow: var(--shadow-sm);
 }
 .program-more-layer:nth-child(1) {
-    transform: translate(14px, -12px) rotate(4deg) scale(0.88);
-    opacity: 0.55;
+    background: linear-gradient(135deg, rgba(var(--red-rgb), .45), rgba(var(--red-rgb), .2));
+    transform: translate(8px, -8px) rotate(3deg) scale(0.95);
+    opacity: 0.7;
+    animation: programMoreFanBack 3.2s ease-in-out infinite;
 }
 .program-more-layer:nth-child(2) {
-    transform: translate(7px, -6px) rotate(2deg) scale(0.94);
-    opacity: 0.78;
+    background: linear-gradient(135deg, rgba(var(--blue-rgb), .5), rgba(var(--blue-rgb), .25));
+    transform: translate(-6px, -6px) rotate(-2.5deg) scale(0.96);
+    opacity: 0.8;
+    animation: programMoreFanMid 3.2s ease-in-out infinite;
 }
 .program-more-layer-front {
     background: linear-gradient(145deg, var(--blue) 0%, var(--blue-deep) 100%);
@@ -1768,9 +1772,26 @@ body.celebrate-success-open { overflow: hidden; }
     display: flex;
     align-items: center;
     justify-content: center;
+    overflow: hidden;
+    box-shadow: 0 8px 20px rgba(var(--blue-rgb), .25);
+    animation: programMoreFloat 3.2s ease-in-out infinite;
+}
+.program-more-layer-front::before {
+    content: "";
+    position: absolute;
+    top: -20%;
+    bottom: -20%;
+    left: 0;
+    width: 45%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .25), transparent);
+    transform: translateX(-150%) skewX(-20deg);
+    animation: programMoreShine 3.2s ease-in-out infinite;
+    pointer-events: none;
 }
 .program-more-front-copy {
-    padding: 20px 24px;
+    position: relative;
+    z-index: 1;
+    padding: 16px 20px;
     text-align: center;
     transform: scale(1);
     transform-origin: center center;
@@ -1785,12 +1806,74 @@ body.celebrate-success-open { overflow: hidden; }
     line-height: 1.3;
     margin: 0;
     color: #fff;
+    animation: programMoreTitle 1.6s ease-in-out infinite;
 }
 .program-more-hint {
     font-size: 14px;
     color: rgba(255, 255, 255, 0.82);
-    margin: 8px 0 0;
+    margin: 6px 0 0;
     line-height: 1.45;
+}
+.program-more-arrow {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-top: 16px;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--blue);
+    transition: background-color .25s ease, color .25s ease;
+}
+.program-more-arrow::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, .8);
+    opacity: 0;
+    animation: programMoreRipple 1.6s ease-out infinite;
+    pointer-events: none;
+}
+.program-more-arrow svg {
+    width: 22px;
+    height: 22px;
+    animation: programMoreNudge 1.6s ease-in-out infinite;
+}
+.program-card-more:hover .program-more-arrow,
+.program-card-more:focus-visible .program-more-arrow {
+    background: var(--red);
+    color: #fff;
+}
+@keyframes programMoreFloat {
+    0%, 100% { transform: translateY(0); box-shadow: 0 8px 20px rgba(var(--blue-rgb), .25); }
+    50% { transform: translateY(-5px); box-shadow: 0 14px 28px rgba(var(--blue-rgb), .45); }
+}
+@keyframes programMoreFanBack {
+    0%, 100% { transform: translate(4px, -4px) rotate(1.5deg) scale(0.95); }
+    50% { transform: translate(10px, -8px) rotate(4deg) scale(0.94); }
+}
+@keyframes programMoreFanMid {
+    0%, 100% { transform: translate(-3px, -3px) rotate(-1deg) scale(0.96); }
+    50% { transform: translate(-9px, -7px) rotate(-3.5deg) scale(0.95); }
+}
+@keyframes programMoreShine {
+    0% { transform: translateX(-150%) skewX(-20deg); }
+    40%, 100% { transform: translateX(300%) skewX(-20deg); }
+}
+@keyframes programMoreTitle {
+    0%, 100% { transform: scale(1); text-shadow: 0 0 0 rgba(255, 255, 255, 0); }
+    50% { transform: scale(1.07); text-shadow: 0 0 14px rgba(255, 255, 255, .55); }
+}
+@keyframes programMoreRipple {
+    0% { transform: scale(1); opacity: .9; }
+    100% { transform: scale(1.6); opacity: 0; }
+}
+@keyframes programMoreNudge {
+    0%, 100% { transform: translateX(-2px); }
+    50% { transform: translateX(4px); }
 }
 
 .blog-grid {
@@ -5523,6 +5606,11 @@ body.member-success-open { overflow: hidden; }
     }
     .program-card:hover { transform: none; }
     .program-card:hover .program-media img { transform: none; }
+    .program-more-stack .program-more-layer,
+    .program-more-layer-front::before,
+    .program-more-front-copy h3,
+    .program-more-arrow::after,
+    .program-more-arrow svg { animation: none; }
     .team-card {
         opacity: 1;
         animation: none;

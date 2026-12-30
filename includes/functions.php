@@ -1027,7 +1027,10 @@ function render_programs_more_card(): void
             <div class="program-more-layer program-more-layer-front">
                 <div class="program-more-front-copy">
                     <h3>View all programs</h3>
-                    <p class="program-more-hint">Our All Socail Services</p>
+                    <p class="program-more-hint">Our All Social Services</p>
+                    <span class="program-more-arrow" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </span>
                 </div>
             </div>
         </div>
