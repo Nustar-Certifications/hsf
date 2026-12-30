@@ -11,7 +11,9 @@ DROP TABLE IF EXISTS admins;
 CREATE TABLE admins (
     id INT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(50) NOT NULL UNIQUE,
+    email VARCHAR(150) NULL DEFAULT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
+    session_version INT NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
@@ -22,6 +24,7 @@ CREATE TABLE posts (
     excerpt TEXT,
     content LONGTEXT NOT NULL,
     image VARCHAR(255) DEFAULT NULL,
+    author VARCHAR(120) DEFAULT NULL,
     status ENUM('draft','published') DEFAULT 'published',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -75,8 +78,8 @@ CREATE TABLE contact_messages (
     deleted_at DATETIME NULL DEFAULT NULL
 ) ENGINE=InnoDB;
 
-INSERT INTO admins (username, password) VALUES
-('admin', '$2y$10$NrMVSKDvDe/R88J4QL.9T.qY2u6Sh57xjXeiZBx3dprog.Qf.Tk.6');
+INSERT INTO admins (username, email, password) VALUES
+('hsf@gmail.com', 'ngo.hsfoundation@gmail.com', '$2y$10$g0S3q10dZXgb7B6uW/wc3.CVn7NI6lJ1tdbvRrSXvX83I4ZxWufhW');
 
 INSERT INTO testimonials (name, role, quote, image, status, sort_order) VALUES
 ('Meera Devi', 'Parent', 'Because of the extra classes, my daughter now reads with confidence. Humara Shikshalya treated us like family.', 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80', 'published', 1),

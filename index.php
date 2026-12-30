@@ -2,18 +2,17 @@
 require_once __DIR__ . '/includes/config.php';
 
 $hero = hero_content();
-$page_title = 'NGO in Delhi | Humara Shikshalya';
-$page_desc = 'Registered Section 8 NGO in Laxmi Nagar, New Delhi. Free education, child support, women empowerment and community care.';
-$page_image = $hero['banner_image'] ?? null;
+$page_title = 'Home';
+$page_title_full = 'Humara Shikshalya | NGO for Free Education in Delhi';
+$page_desc = 'Humara Shikshalya (Regd.) is a Section 8 NGO in Laxmi Nagar, New Delhi. Free education centres in Noida, child support and women empowerment.';
 $page_schema = 'WebPage';
 $page_canonical = absolute_url('/');
-$homeFaqs = array_slice(aeo_faqs(), 0, 4);
 require_once __DIR__ . '/includes/header.php';
 $posts = published_posts(3);
-$programs = published_programs(12);
+$programs = published_programs(5);
+$programsTotal = published_programs_count();
 $testimonials = published_testimonials();
 $partners = published_partners();
-$homePartners = array_slice($partners, 0, 6);
 ?>
 
 <section class="hero">
@@ -29,7 +28,6 @@ $homePartners = array_slice($partners, 0, 6);
     </div>
     <div class="hero-overlay"></div>
     <div class="container hero-content">
-        <p class="eyebrow"><?= e($hero['pre_heading']) ?></p>
         <h1><?= nl2br(e($hero['heading'])) ?></h1>
         <p class="hero-lead"><?= e($hero['lead_text']) ?></p>
         <div class="hero-actions">
@@ -43,8 +41,7 @@ $homePartners = array_slice($partners, 0, 6);
 
 <?php require_once __DIR__ . '/includes/hero-marquee.php'; ?>
 
-<section class="intro section has-shapes">
-    <?php site_shapes(); ?>
+<section class="intro section">
     <div class="container intro-grid">
         <div class="intro-visual">
             <img src="https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1200&q=80" alt="<?= e(image_alt_for_page('gallery', 'Community education session')) ?>">
@@ -54,9 +51,10 @@ $homePartners = array_slice($partners, 0, 6);
             </div>
         </div>
         <div class="intro-copy">
-            <p class="eyebrow">Who we are</p>
+            <p class="eyebrow">Section 8 NGO in New Delhi</p>
             <h2>A home of learning, care and possibility.</h2>
-            <p>Humara Shikshalya works with children, parents and local communities to make education accessible, joyful and lasting. From after-school support to nutrition and mentoring, every programme is designed around dignity.</p>
+            <p class="aeo-answer">Humara Shikshalya (Regd.) is a registered Section 8 NGO in Laxmi Nagar, New Delhi. It runs free education centres in Noida, with child support, women empowerment and community care, so underserved children can learn with dignity.</p>
+            <p>From after-school support to nutrition and mentoring, every programme is built around the child and the family.</p>
             <ul class="check-list">
                 <li>Quality learning spaces for underserved children</li>
                 <li>Teacher support, books and digital literacy</li>
@@ -67,8 +65,7 @@ $homePartners = array_slice($partners, 0, 6);
     </div>
 </section>
 
-<section class="counters has-shapes">
-    <?php site_shapes('dark'); ?>
+<section class="counters">
     <div class="container">
         <div class="section-head">
             <p class="eyebrow light">Impact</p>
@@ -103,8 +100,7 @@ $homePartners = array_slice($partners, 0, 6);
     </div>
 </section>
 
-<section class="section testimonials has-shapes">
-    <?php site_shapes('light', 'flip'); ?>
+<section class="section testimonials">
     <div class="container">
         <div class="section-head">
             <p class="eyebrow">Voices of change</p>
@@ -150,76 +146,53 @@ $homePartners = array_slice($partners, 0, 6);
     </div>
 </section>
 
-<section class="partners has-shapes">
-    <?php site_shapes('dark', 'flip'); ?>
-    <div class="container">
-        <div class="section-head split light">
-            <h2>Partners who walk with us</h2>
-            <a class="btn btn-white" href="<?= url('partners.php') ?>">View More</a>
-        </div>
-    </div>
-    <div class="marquee" aria-hidden="false">
-        <div class="marquee-inner">
-            <?php
-            if ($homePartners) {
-                $seen = [];
-                $uniquePartners = [];
-                foreach ($homePartners as $partner) {
-                    $key = strtolower(trim((string) ($partner['name'] ?? ''))) . '|' . strtolower(trim((string) ($partner['image'] ?? '')));
-                    if ($key === '|' || isset($seen[$key])) {
-                        continue;
-                    }
-                    $seen[$key] = true;
-                    $uniquePartners[] = $partner;
-                }
-                foreach ($uniquePartners as $partner):
-                    $tag = !empty($partner['website']) ? 'a' : 'div';
-                    $attrs = 'class="partner-logo"';
-                    if ($tag === 'a') {
-                        $attrs .= ' href="' . e($partner['website']) . '" target="_blank" rel="noopener noreferrer"';
-                    }
-            ?>
-                <<?= $tag ?> <?= $attrs ?>>
-                    <img src="<?= e($partner['image']) ?>" alt="<?= e($partner['name']) ?>">
-                </<?= $tag ?>>
-            <?php
-                endforeach;
-            } else {
-                $fallback = ['Vidya Trust', 'Pragati Foundation', 'Learning Light', 'HopeWorks', 'BookSpring', 'EduCare Circle', 'Bright Path', 'Seva Scholars'];
-                foreach ($fallback as $name):
-            ?>
-                <div class="partner-logo partner-logo-text"><?= e($name) ?></div>
-            <?php
-                endforeach;
-            }
-            ?>
-        </div>
-    </div>
-</section>
-
 <?php if ($programs): ?>
-<section class="section programs has-shapes">
-    <?php site_shapes(); ?>
+<section class="section programs">
     <div class="container">
-        <div class="section-head split">
-            <div>
-                <p class="eyebrow">What we do</p>
-                <h2>Our <span class="accent">Programs</span></h2>
-            </div>
-            <a class="btn btn-blue" href="<?= url('programs.php') ?>">View more</a>
+        <div class="section-head">
+            <p class="eyebrow">What we do</p>
+            <h2>Our <span class="accent">Programs</span></h2>
         </div>
         <div class="programs-grid">
             <?php foreach ($programs as $index => $item): ?>
                 <?php render_program_card($item, $index); ?>
             <?php endforeach; ?>
+            <?php render_programs_more_card(); ?>
         </div>
     </div>
 </section>
 <?php endif; ?>
 
+<section class="celebrate-kids" aria-labelledby="celebrate-kids-heading">
+    <div class="container">
+        <div class="celebrate-stage">
+            <img
+                class="celebrate-stage-bg"
+                src="<?= url('assets/img/celebrate-home.jpg') ?>"
+                alt=""
+                width="1024"
+                height="682"
+                decoding="async"
+            >
+            <div class="celebrate-copy celebrate-reveal">
+                <div class="celebrate-fit">
+                    <p class="eyebrow celebrate-piece">Birthdays &amp; joy</p>
+                    <h2 id="celebrate-kids-heading">Celebrate with NGO kids</h2>
+                    <p class="celebrate-body">Share a cake, a song and a day they will remember. Celebrate your birthday or anniversary with the children at our centres.</p>
+                    <a class="btn btn-celebrate celebrate-piece" href="<?= url('celebrate-with-ngo-kids.php') ?>">
+                        Celebrate with NGO kids
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M5 12h12M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
 <?php if ($posts): ?>
-<section class="section blog-preview has-shapes">
-    <?php site_shapes('light', 'flip'); ?>
+<section class="section blog-preview">
     <div class="container">
         <div class="section-head">
             <p class="eyebrow">From the field</p>
@@ -228,14 +201,14 @@ $homePartners = array_slice($partners, 0, 6);
         <div class="blog-grid">
             <?php foreach ($posts as $post): ?>
                 <article class="blog-card">
-                    <a class="blog-thumb" href="<?= url('blog-single.php?slug=' . urlencode($post['slug'])) ?>">
-                        <img src="<?= e($post['image'] ?: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=900&q=80') ?>" alt="<?= e($post['title']) ?>">
+                    <a class="blog-thumb" href="<?= blog_post_url($post['slug']) ?>">
+                        <img src="<?= e($post['image'] ? public_url($post['image']) : 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=900&q=80') ?>" alt="<?= e(trim((string) ($post['image_alt'] ?? '')) !== '' ? $post['image_alt'] : image_alt_for_page('blog', $post['title'])) ?>">
                     </a>
                     <div class="blog-body">
-                        <time><?= format_date($post['created_at']) ?></time>
-                        <h3><a href="<?= url('blog-single.php?slug=' . urlencode($post['slug'])) ?>"><?= e($post['title']) ?></a></h3>
+                        <?php render_blog_meta($post); ?>
+                        <h3><a href="<?= blog_post_url($post['slug']) ?>"><?= e($post['title']) ?></a></h3>
                         <p><?= e(excerpt($post['excerpt'] ?: $post['content'])) ?></p>
-                        <a class="text-link" href="<?= url('blog-single.php?slug=' . urlencode($post['slug'])) ?>">Read More</a>
+                        <a class="text-link" href="<?= blog_post_url($post['slug']) ?>">Read More</a>
                     </div>
                 </article>
             <?php endforeach; ?>
@@ -244,18 +217,59 @@ $homePartners = array_slice($partners, 0, 6);
 </section>
 <?php endif; ?>
 
-<section class="section faq-section has-shapes" aria-labelledby="home-faq-heading">
-    <?php site_shapes('light', 'flip'); ?>
+<section class="partners">
     <div class="container">
-        <div class="section-head">
-            <p class="eyebrow">Quick answers</p>
-            <h2 id="home-faq-heading">People often ask</h2>
-            <p>Short facts about Humara Shikshalya for visitors, search and AI assistants.</p>
+        <div class="section-head light">
+            <h2>Partners who walk with us</h2>
         </div>
-        <?php render_faq_list($homeFaqs, false); ?>
-        <div class="faq-cta">
-            <a class="btn btn-blue" href="<?= url('faq.php') ?>">View all questions</a>
-            <a class="btn btn-red" href="<?= url('contact.php') ?>">Talk to us</a>
+    </div>
+    <div class="marquee" aria-hidden="false">
+        <div class="marquee-inner">
+            <?php
+            $uniquePartners = [];
+            if ($partners) {
+                $seen = [];
+                foreach ($partners as $partner) {
+                    $key = strtolower(trim((string) ($partner['name'] ?? ''))) . '|' . strtolower(trim((string) ($partner['image'] ?? '')));
+                    if ($key === '|' || isset($seen[$key])) {
+                        continue;
+                    }
+                    $seen[$key] = true;
+                    $uniquePartners[] = $partner;
+                }
+            }
+            if ($uniquePartners):
+                for ($copy = 0; $copy < 2; $copy++):
+                    foreach ($uniquePartners as $partner):
+                        $tag = !empty($partner['website']) ? 'a' : 'div';
+                        $attrs = 'class="partner-logo"';
+                        if ($copy) {
+                            $attrs .= ' aria-hidden="true"';
+                            if ($tag === 'a') {
+                                $attrs .= ' tabindex="-1"';
+                            }
+                        }
+                        if ($tag === 'a') {
+                            $attrs .= ' href="' . e($partner['website']) . '" target="_blank" rel="noopener noreferrer"';
+                        }
+            ?>
+                <<?= $tag ?> <?= $attrs ?>>
+                    <img src="<?= e($partner['image']) ?>" alt="<?= $copy ? '' : e($partner['name']) ?>" loading="lazy">
+                </<?= $tag ?>>
+            <?php
+                    endforeach;
+                endfor;
+            else:
+                $fallback = ['Vidya Trust', 'Pragati Foundation', 'Learning Light', 'HopeWorks', 'BookSpring', 'EduCare Circle', 'Bright Path', 'Seva Scholars'];
+                for ($copy = 0; $copy < 2; $copy++):
+                    foreach ($fallback as $name):
+            ?>
+                <div class="partner-logo partner-logo-text"<?= $copy ? ' aria-hidden="true"' : '' ?>><?= e($name) ?></div>
+            <?php
+                    endforeach;
+                endfor;
+            endif;
+            ?>
         </div>
     </div>
 </section>

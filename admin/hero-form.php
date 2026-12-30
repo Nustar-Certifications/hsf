@@ -5,7 +5,6 @@ ensure_hero_table();
 $hero = hero_content();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $pre_heading = trim($_POST['pre_heading'] ?? '');
     $heading = trim($_POST['heading'] ?? '');
     $lead_text = trim($_POST['lead_text'] ?? '');
     $banner_alt = trim($_POST['banner_alt'] ?? '');
@@ -16,8 +15,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $banner_image = $hero['banner_image'] ?? '';
     $error = '';
 
-    if ($pre_heading === '' || $heading === '' || $lead_text === '' || $btn_primary_text === '' || $btn_primary_url === '') {
-        $error = 'Pre-heading, heading, lead text, and primary button are required.';
+    if ($heading === '' || $lead_text === '' || $btn_primary_text === '' || $btn_primary_url === '') {
+        $error = 'Heading, lead text, and primary button are required.';
     } else {
         $uploadDir = ROOT_PATH . '/uploads/hero';
         if (!is_dir($uploadDir)) {
@@ -47,11 +46,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($error === '') {
             $stmt = db()->prepare('UPDATE hero_settings SET
-                pre_heading = ?, heading = ?, lead_text = ?, banner_image = ?, banner_alt = ?,
+                heading = ?, lead_text = ?, banner_image = ?, banner_alt = ?,
                 btn_primary_text = ?, btn_primary_url = ?, btn_secondary_text = ?, btn_secondary_url = ?
                 WHERE id = 1');
             $stmt->execute([
-                $pre_heading,
                 $heading,
                 $lead_text,
                 $banner_image,
@@ -71,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash('err', $error);
     }
     $hero = compact(
-        'pre_heading', 'heading', 'lead_text', 'banner_image', 'banner_alt',
+        'heading', 'lead_text', 'banner_image', 'banner_alt',
         'btn_primary_text', 'btn_primary_url', 'btn_secondary_text', 'btn_secondary_url'
     );
 }
@@ -82,17 +80,15 @@ require_once __DIR__ . '/header.php';
 ?>
 
 <h1>Hero section</h1>
-<p class="lead">Edit the homepage banner — pre-heading, heading, lead text, banner image and call-to-action buttons.</p>
+<p class="lead">Edit the homepage banner — heading, lead text, banner image and call-to-action buttons.</p>
 
 <form class="admin-form" method="post" enctype="multipart/form-data">
-    <label>Pre-heading (eyebrow)
-        <input type="text" name="pre_heading" required value="<?= e($hero['pre_heading']) ?>" placeholder="Humara Shikshalya (Regd.)">
-    </label>
-    <label>Heading
+    <p class="form-fields-note"><?= required_mark() ?> Required fields</p>
+    <label><span class="field-label">Heading <?= required_mark() ?></span>
         <textarea name="heading" rows="3" required placeholder="Education that lifts every child forward."><?= e($hero['heading']) ?></textarea>
         <span class="field-caption">Press Enter for a new line on the homepage.</span>
     </label>
-    <label>Lead text
+    <label><span class="field-label">Lead text <?= required_mark() ?></span>
         <textarea name="lead_text" rows="4" required placeholder="Short description under the heading."><?= e($hero['lead_text']) ?></textarea>
     </label>
 
@@ -108,6 +104,8 @@ require_once __DIR__ . '/header.php';
     <?php if (!empty($hero['banner_image'])): ?>
         <p class="lead">Current banner:</p>
         <img class="hero-preview" src="<?= e($hero['banner_image']) ?>" alt="<?= e($hero['banner_alt'] ?? '') ?>">
+    <?php else: ?>
+        <p class="field-caption">Banner image <?= required_mark() ?> — upload a file or paste a URL below.</p>
     <?php endif; ?>
     <label>Banner image alt text
         <input type="text" name="banner_alt" value="<?= e($hero['banner_alt'] ?? '') ?>" placeholder="Children studying">
@@ -115,10 +113,10 @@ require_once __DIR__ . '/header.php';
     </label>
 
     <div class="form-row">
-        <label>Primary button text
+        <label><span class="field-label">Primary button text <?= required_mark() ?></span>
             <input type="text" name="btn_primary_text" required value="<?= e($hero['btn_primary_text']) ?>" placeholder="Support a child">
         </label>
-        <label>Primary button link
+        <label><span class="field-label">Primary button link <?= required_mark() ?></span>
             <input type="text" name="btn_primary_url" required value="<?= e($hero['btn_primary_url']) ?>" placeholder="contact.php or https://...">
         </label>
     </div>

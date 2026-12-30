@@ -34,6 +34,10 @@ require_once __DIR__ . '/header.php';
             <dd><a href="mailto:<?= e($item['email']) ?>"><?= e($item['email']) ?></a></dd>
         </div>
         <div>
+            <dt>Location</dt>
+            <dd><?= e($item['location'] ?? '') ?: '—' ?></dd>
+        </div>
+        <div>
             <dt>Position</dt>
             <dd><?= e($item['job_title'] ?: career_position_label($item['job_profile'])) ?></dd>
         </div>

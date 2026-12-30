@@ -1,6 +1,7 @@
 <?php
-$page_title = 'Privacy Policy | Humara Shikshalya';
-$page_desc = 'Privacy Policy for Humara Shikshalya website and services.';
+$page_title = 'Privacy Policy';
+$page_title_full = 'Privacy Policy | Humara Shikshalya';
+$page_desc = 'Privacy Policy for the Humara Shikshalya website. How this Delhi NGO collects, uses and protects personal information.';
 $page_robots = 'index, follow';
 require_once __DIR__ . '/includes/header.php';
 ?>
@@ -14,8 +15,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 </section>
 
-<section class="section has-shapes">
-    <?php site_shapes(); ?>
+<section class="section">
     <div class="container">
         <div class="narrow rich-text">
         <p><strong>Last updated:</strong> <?= date('F j, Y') ?></p>

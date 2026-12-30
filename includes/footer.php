@@ -1,9 +1,8 @@
     </main>
-    <footer class="site-footer has-shapes">
-        <?php site_shapes('dark', 'flip'); ?>
+    <footer class="site-footer">
         <div class="container footer-grid">
             <div class="footer-brand">
-                <img src="<?= url('assets/img/logo.png') ?>" alt="Humara Shikshalya">
+                <img src="<?= url('assets/img/logo.png') ?>" alt="Humara Shikshalya Foundation (Regd.)">
                 <p>Humara Shikshalya (Regd.) is committed to quality education, child development and community empowerment. Together we build classrooms of hope.</p>
                 <?php render_social_icons('footer'); ?>
             </div>
@@ -12,25 +11,22 @@
                 <a href="<?= route('/') ?>">Home</a>
                 <a href="<?= route('about') ?>">About Us</a>
                 <a href="<?= route('blog') ?>">Blog</a>
-                <a href="<?= route('member') ?>">Become a Member</a>
+                <a href="<?= route('become-a-member') ?>">Become a Member</a>
                 <a href="<?= route('career') ?>">Careers</a>
-                <a href="<?= route('faq') ?>">FAQ</a>
                 <a href="<?= route('contact') ?>">Contact</a>
             </div>
             <div>
                 <h4>Get Involved</h4>
-                <a href="<?= route('contact') ?>">Donate</a>
-                <a href="<?= route('member') ?>">Volunteer</a>
-                <a href="<?= route('career') ?>">Careers</a>
-                <a href="<?= route('member') ?>">Become a Member</a>
+                <a href="<?= route('donation') ?>">Donate</a>
+                <a href="<?= route('celebrate-with-ngo-kids') ?>">Celebrate with NGO kids</a>
+                <a href="<?= route('become-a-member') ?>">Become a Member</a>
                 <a href="<?= route('contact') ?>">Partner with us</a>
-                <a href="<?= route('admin/login.php') ?>">Blog Dashboard</a>
             </div>
             <div class="footer-contact">
                 <h4>Contact</h4>
                 <a href="mailto:<?= e(SITE_EMAIL) ?>"><?= e(SITE_EMAIL) ?></a>
                 <a href="tel:<?= e(SITE_PHONE_TEL) ?>"><?= e(SITE_PHONE_DISPLAY) ?></a>
-                <a href="<?= e(SITE_MAPS_URL) ?>" target="_blank" rel="noopener noreferrer"><?= e(SITE_ADDRESS) ?></a>
+                <a href="<?= e(SITE_MAPS_URL_NOIDA) ?>" target="_blank" rel="noopener noreferrer"><?= e(SITE_ADDRESS_NOIDA) ?></a>
                 <a href="<?= e(SITE_WEBSITE) ?>" target="_blank" rel="noopener noreferrer">www.humarashikshalya.com</a>
             </div>
         </div>
@@ -41,8 +37,6 @@
                     <a href="<?= route('privacy-policy') ?>">Privacy Policy</a>
                     <span aria-hidden="true">·</span>
                     <a href="<?= route('terms-of-service') ?>">Terms of Service</a>
-                    <span aria-hidden="true">·</span>
-                    <a href="<?= route('faq') ?>">FAQ</a>
                 </nav>
             </div>
         </div>

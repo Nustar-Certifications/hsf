@@ -1,6 +1,7 @@
 <?php
-$page_title = 'Awards | Humara Shikshalya';
-$page_desc = 'Awards and recognition for our education and community work.';
+$page_title = 'Awards';
+$page_title_full = 'Awards & Recognition | Humara Shikshalya';
+$page_desc = 'Awards and recognition for Humara Shikshalya’s education and community work in Delhi NCR.';
 require_once __DIR__ . '/includes/header.php';
 $images = gallery_images();
 ?>
@@ -10,12 +11,11 @@ $images = gallery_images();
     <div class="container">
         <p class="eyebrow">Honours & milestones</p>
         <h1>Award & Recognition</h1>
-        <p>Awards and recognition received for our work in education and community empowerment.</p>
+        <p class="aeo-answer">Awards and recognition for Humara Shikshalya’s education and community work as a Section 8 NGO in Delhi NCR.</p>
     </div>
 </section>
 
-<section class="section has-shapes">
-    <?php site_shapes(); ?>
+<section class="section">
     <div class="container">
         <?php if (!$images): ?>
             <p class="muted-note">Photos will appear here soon.</p>

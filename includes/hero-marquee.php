@@ -1,13 +1,10 @@
 <?php
 $hero_marquee_items = [
-    ['emoji' => '🤝', 'label' => 'Volunteer Engagement'],
-    ['emoji' => '🌱', 'label' => 'Sustainability Initiatives'],
-    ['emoji' => '🏡', 'label' => 'Community Development'],
-    ['emoji' => '📚', 'label' => 'Challengers Ki Pathshala'],
-    ['emoji' => '🙆', 'label' => 'The Power of SHE'],
-    ['emoji' => '🚐', 'label' => 'Pathshala On Wheels'],
-    ['emoji' => '♻️', 'label' => 'Plastic Lao, Shiksha Pao'],
-    ['emoji' => '🎓', 'label' => 'Education Support Programs'],
+    ['emoji' => '⭐', 'label' => 'SHIKSHALYA K SUPERSTARS'],
+    ['emoji' => '📚', 'label' => 'SHIKSHALYA KA PUSTAKALYA'],
+    ['emoji' => '😊', 'label' => 'DONATE SMILE'],
+    ['emoji' => '🤝', 'label' => 'BECOME A MEMBER NOW'],
+    ['emoji' => '🎓', 'label' => 'FREE EDUCATION CENTER'],
 ];
 ?>
 <section class="hero-marquee" aria-label="Our initiatives">

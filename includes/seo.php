@@ -38,10 +38,13 @@ function current_canonical_url(?string $override = null): string
     $script = basename($_SERVER['PHP_SELF'] ?? 'index.php');
     $query = [];
 
-    if ($script === 'blog-single.php') {
+    if ($script === 'blog-single.php' || $script === 'blog.php') {
         $slug = trim((string) ($_GET['slug'] ?? ''));
         if ($slug !== '') {
-            return absolute_url(url('blog-single.php?slug=' . rawurlencode($slug)));
+            return absolute_url(blog_post_url($slug));
+        }
+        if ($script === 'blog.php') {
+            return absolute_url(url('blog.php'));
         }
     }
 
@@ -54,8 +57,8 @@ function current_canonical_url(?string $override = null): string
 
 function seo_defaults(): array
 {
-    $defaultDesc = 'Registered Section 8 NGO in Delhi working for free education, child support and community care.';
-    $defaultImage = absolute_url(url('assets/img/logo.png'));
+    $defaultDesc = 'Humara Shikshalya (Regd.) is a Section 8 NGO in New Delhi for free education, child support and community care.';
+    $defaultImage = absolute_url(url('assets/img/favicon.png'));
 
     return [
         'title' => SITE_NAME . ' | ' . SITE_TAGLINE,
@@ -80,10 +83,14 @@ function seo_build_meta(array $overrides = []): array
     $schema = $overrides['schema'] ?? $defaults['schema'];
 
     if (!$title) {
-        $pageTitle = $overrides['page_title'] ?? null;
-        $title = $pageTitle
-            ? $pageTitle . ' | Humara Shikshalya (Regd.)'
-            : $defaults['title'];
+        $pageTitle = trim((string) ($overrides['page_title'] ?? ''));
+        if ($pageTitle === '') {
+            $title = $defaults['title'];
+        } elseif (preg_match('/humara\s+shikshalya/i', $pageTitle)) {
+            $title = $pageTitle;
+        } else {
+            $title = $pageTitle . ' | Humara Shikshalya';
+        }
     }
 
     if (!$description) {
@@ -113,31 +120,65 @@ function seo_build_meta(array $overrides = []): array
 
 function seo_keywords_for_page(string $pageTitle = ''): string
 {
-    $pageTitle = strtolower($pageTitle);
-
-    if (str_contains($pageTitle, 'faq') || str_contains($pageTitle, 'question')) {
-        return 'Humara Shikshalya FAQ, NGO Delhi questions, donate, volunteer, Section 8 NGO';
+    $script = basename($_SERVER['PHP_SELF'] ?? '');
+    $byScript = [
+        'index.php' => 'Humara Shikshalya, NGO in Delhi, free education, Section 8 NGO, Laxmi Nagar, women empowerment, Noida',
+        'about.php' => 'Humara Shikshalya about, Section 8 NGO Delhi, education NGO, Laxmi Nagar, founded 2022',
+        'programs.php' => 'Humara Shikshalya programs, free education Delhi, women empowerment, child support, Noida',
+        'team.php' => 'Humara Shikshalya team, NGO Delhi, educators, volunteers, organisers',
+        'gallery.php' => 'Humara Shikshalya awards, NGO recognition Delhi, education NGO',
+        'blog.php' => 'Humara Shikshalya blog, NGO stories Delhi, education updates, field notes',
+        'blog-single.php' => 'Humara Shikshalya blog, NGO stories Delhi, education updates',
+        'become-a-member.php' => 'volunteer Humara Shikshalya, become a member, NGO Delhi volunteer, support children',
+        'donation.php' => 'donate Humara Shikshalya, 80G donation, 12A NGO Delhi, Section 8 NGO',
+        'contact.php' => 'contact Humara Shikshalya, NGO Laxmi Nagar, Delhi NGO phone, volunteer, donate',
+        'celebrate-with-ngo-kids.php' => 'celebrate birthday with NGO kids, HSF Birthday Experience, sponsored celebration, anniversary with children Delhi',
+        'career.php' => 'Humara Shikshalya careers, NGO jobs Delhi, internship, work with NGO',
+        'privacy-policy.php' => 'Humara Shikshalya privacy policy',
+        'terms-of-service.php' => 'Humara Shikshalya terms of service',
+    ];
+    if (isset($byScript[$script])) {
+        return $byScript[$script];
     }
+
+    $pageTitle = strtolower($pageTitle);
     if (str_contains($pageTitle, 'contact')) {
-        return 'Humara Shikshalya contact, NGO Delhi, volunteer, donate, partnership';
+        return $byScript['contact.php'];
     }
     if (str_contains($pageTitle, 'blog')) {
-        return 'Humara Shikshalya blog, NGO updates, education stories, Delhi NGO';
+        return $byScript['blog.php'];
     }
     if (str_contains($pageTitle, 'about')) {
-        return 'Humara Shikshalya about, NGO in Delhi, Section 8 NGO, education NGO';
+        return $byScript['about.php'];
     }
     if (str_contains($pageTitle, 'program')) {
-        return 'Humara Shikshalya programs, free education, women empowerment, child support';
+        return $byScript['programs.php'];
     }
-    if (str_contains($pageTitle, 'member')) {
-        return 'Humara Shikshalya member, volunteer NGO, support children, Delhi NGO';
+    if (str_contains($pageTitle, 'member') || str_contains($pageTitle, 'volunteer')) {
+        return $byScript['become-a-member.php'];
     }
-    if (str_contains($pageTitle, 'career')) {
-        return 'Humara Shikshalya careers, NGO jobs, Delhi NGO, apply now';
+    if (str_contains($pageTitle, 'career') || str_contains($pageTitle, 'job')) {
+        return $byScript['career.php'];
+    }
+    if (str_contains($pageTitle, 'donat')) {
+        return $byScript['donation.php'];
     }
 
-    return 'Humara Shikshalya, NGO in Delhi, Section 8 NGO, free education, women empowerment';
+    return $byScript['index.php'];
+}
+
+function seo_date_modified(array $extra = []): string
+{
+    $fromArticle = $extra['article']['dateModified'] ?? null;
+    if (is_string($fromArticle) && $fromArticle !== '') {
+        return $fromArticle;
+    }
+
+    $script = basename($_SERVER['PHP_SELF'] ?? 'index.php');
+    $file = ROOT_PATH . DIRECTORY_SEPARATOR . $script;
+    $ts = is_file($file) ? (int) filemtime($file) : time();
+
+    return date('c', $ts);
 }
 
 function seo_organization_schema(): array
@@ -150,7 +191,7 @@ function seo_organization_schema(): array
     }
 
     return [
-        '@type' => 'NGO',
+        '@type' => ['NGO', 'EducationalOrganization'],
         '@id' => absolute_url('/') . '#organization',
         'name' => SITE_NAME . ' (Regd.)',
         'alternateName' => 'Humara Shikshalya Foundation',
@@ -270,6 +311,8 @@ function seo_json_ld(array $meta, array $extra = []): array
         'isPartOf' => ['@id' => absolute_url('/') . '#website'],
         'about' => ['@id' => absolute_url('/') . '#organization'],
         'inLanguage' => 'en-IN',
+        'isAccessibleForFree' => true,
+        'dateModified' => seo_date_modified($extra),
     ];
 
     if (!empty($meta['image'])) {
@@ -281,26 +324,12 @@ function seo_json_ld(array $meta, array $extra = []): array
 
     $page['speakable'] = [
         '@type' => 'SpeakableSpecification',
-        'cssSelector' => ['h1', '.hero-lead', '.page-hero p', '.intro-copy p', '.faq-answer'],
+        'cssSelector' => ['h1', '.hero-lead', '.aeo-answer', '.page-hero p', '.intro-copy p'],
     ];
 
-    if ($pageType === 'ContactPage') {
+    $isHome = rtrim((string) $meta['url'], '/') === rtrim(absolute_url('/'), '/');
+    if ($pageType === 'ContactPage' || $isHome) {
         $page['mainEntity'] = ['@id' => absolute_url('/') . '#organization'];
-    }
-
-    if (!empty($extra['faq'])) {
-        $faqEntities = aeo_faq_schema_entities($extra['faq']);
-        if ($pageType === 'FAQPage') {
-            $page['mainEntity'] = $faqEntities;
-        } else {
-            $graph[] = [
-                '@type' => 'FAQPage',
-                '@id' => $meta['url'] . '#faq',
-                'url' => $meta['url'],
-                'mainEntity' => $faqEntities,
-                'isPartOf' => ['@id' => absolute_url('/') . '#website'],
-            ];
-        }
     }
 
     $graph[] = $page;
@@ -358,6 +387,10 @@ function render_seo_head(array $meta, array $extra = []): void
     <meta name="robots" content="<?= e($meta['robots']) ?>">
     <meta name="googlebot" content="<?= e($meta['robots']) ?>">
     <meta name="author" content="<?= e(SITE_NAME) ?>">
+    <meta name="geo.region" content="IN-DL">
+    <meta name="geo.placename" content="New Delhi">
+    <meta name="geo.position" content="28.6365;77.2772">
+    <meta name="ICBM" content="28.6365, 77.2772">
     <meta name="theme-color" content="#b91c1c">
     <link rel="canonical" href="<?= e($meta['canonical']) ?>">
     <link rel="sitemap" type="application/xml" title="Sitemap" href="<?= e(aeo_discovery_url('sitemap.xml')) ?>">
@@ -372,6 +405,12 @@ function render_seo_head(array $meta, array $extra = []): void
     <meta property="og:title" content="<?= e($meta['title']) ?>">
     <meta property="og:description" content="<?= e($meta['description']) ?>">
     <meta property="og:url" content="<?= e($meta['canonical']) ?>">
+    <meta property="og:updated_time" content="<?= e(seo_date_modified($extra)) ?>">
+    <?php if (($meta['type'] ?? '') === 'article'): ?>
+    <meta property="article:published_time" content="<?= e((string) ($extra['article']['datePublished'] ?? seo_date_modified($extra))) ?>">
+    <meta property="article:modified_time" content="<?= e((string) ($extra['article']['dateModified'] ?? seo_date_modified($extra))) ?>">
+    <meta property="article:author" content="<?= e(SITE_NAME) ?>">
+    <?php endif; ?>
     <meta property="og:image" content="<?= e($meta['image']) ?>">
     <meta property="og:image:alt" content="<?= e($meta['title']) ?>">
 
@@ -404,13 +443,13 @@ function sitemap_public_pages(): array
         ['file' => 'about.php', 'loc' => absolute_url(url('about.php')), 'priority' => '0.9', 'changefreq' => 'monthly'],
         ['file' => 'programs.php', 'loc' => absolute_url(url('programs.php')), 'priority' => '0.9', 'changefreq' => 'weekly'],
         ['file' => 'team.php', 'loc' => absolute_url(url('team.php')), 'priority' => '0.8', 'changefreq' => 'monthly'],
-        ['file' => 'partners.php', 'loc' => absolute_url(url('partners.php')), 'priority' => '0.7', 'changefreq' => 'monthly'],
         ['file' => 'gallery.php', 'loc' => absolute_url(url('gallery.php')), 'priority' => '0.7', 'changefreq' => 'monthly'],
         ['file' => 'blog.php', 'loc' => absolute_url(url('blog.php')), 'priority' => '0.8', 'changefreq' => 'weekly'],
-        ['file' => 'member.php', 'loc' => absolute_url(url('member.php')), 'priority' => '0.8', 'changefreq' => 'monthly'],
+        ['file' => 'become-a-member.php', 'loc' => absolute_url(url('become-a-member.php')), 'priority' => '0.8', 'changefreq' => 'monthly'],
+        ['file' => 'donation.php', 'loc' => absolute_url(url('donation.php')), 'priority' => '0.9', 'changefreq' => 'monthly'],
         ['file' => 'contact.php', 'loc' => absolute_url(url('contact.php')), 'priority' => '0.9', 'changefreq' => 'monthly'],
+        ['file' => 'celebrate-with-ngo-kids.php', 'loc' => absolute_url(url('celebrate-with-ngo-kids.php')), 'priority' => '0.8', 'changefreq' => 'monthly'],
         ['file' => 'career.php', 'loc' => absolute_url(url('career.php')), 'priority' => '0.7', 'changefreq' => 'weekly'],
-        ['file' => 'faq.php', 'loc' => absolute_url(url('faq.php')), 'priority' => '0.8', 'changefreq' => 'monthly'],
         ['file' => 'privacy-policy.php', 'loc' => absolute_url(url('privacy-policy.php')), 'priority' => '0.3', 'changefreq' => 'yearly'],
         ['file' => 'terms-of-service.php', 'loc' => absolute_url(url('terms-of-service.php')), 'priority' => '0.3', 'changefreq' => 'yearly'],
     ];

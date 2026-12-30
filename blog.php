@@ -1,6 +1,17 @@
 <?php
-$page_title = 'Blog | Humara Shikshalya';
-$page_desc = 'Stories, updates and field notes from Humara Shikshalya.';
+require_once __DIR__ . '/includes/config.php';
+
+$blogSlug = isset($_GET['slug']) ? trim((string) $_GET['slug']) : '';
+$blogSlug = preg_replace('/[^A-Za-z0-9\-]/', '', $blogSlug);
+if ($blogSlug !== '') {
+    $_GET['slug'] = $blogSlug;
+    require __DIR__ . '/blog-single.php';
+    exit;
+}
+
+$page_title = 'Blog';
+$page_title_full = 'Blog | Humara Shikshalya NGO Delhi';
+$page_desc = 'Stories and field updates from Humara Shikshalya, a Section 8 NGO running free education in Delhi and Noida.';
 $page_schema = 'CollectionPage';
 require_once __DIR__ . '/includes/header.php';
 $posts = published_posts();
@@ -11,12 +22,11 @@ $posts = published_posts();
     <div class="container">
         <p class="eyebrow">Journal</p>
         <h1>Stories from the field.</h1>
-        <p>Updates, impact notes and voices from classrooms we serve.</p>
+        <p class="aeo-answer">Stories and field updates from Humara Shikshalya, a Section 8 NGO running free education in Delhi and Noida.</p>
     </div>
 </section>
 
-<section class="section has-shapes">
-    <?php site_shapes(); ?>
+<section class="section">
     <div class="container">
         <?php if (!$posts): ?>
             <p class="empty-state">No stories published yet. New posts will appear here from the blog dashboard.</p>
@@ -24,14 +34,14 @@ $posts = published_posts();
             <div class="blog-grid">
                 <?php foreach ($posts as $post): ?>
                     <article class="blog-card">
-                        <a class="blog-thumb" href="<?= url('blog-single.php?slug=' . urlencode($post['slug'])) ?>">
-                            <img src="<?= e($post['image'] ?: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=900&q=80') ?>" alt="<?= e(image_alt_for_page('blog', $post['title'])) ?>">
+                        <a class="blog-thumb" href="<?= blog_post_url($post['slug']) ?>">
+                            <img src="<?= e($post['image'] ? public_url($post['image']) : 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=900&q=80') ?>" alt="<?= e(trim((string) ($post['image_alt'] ?? '')) !== '' ? $post['image_alt'] : image_alt_for_page('blog', $post['title'])) ?>">
                         </a>
                         <div class="blog-body">
-                            <time><?= format_date($post['created_at']) ?></time>
-                            <h3><a href="<?= url('blog-single.php?slug=' . urlencode($post['slug'])) ?>"><?= e($post['title']) ?></a></h3>
+                            <?php render_blog_meta($post); ?>
+                            <h3><a href="<?= blog_post_url($post['slug']) ?>"><?= e($post['title']) ?></a></h3>
                             <p><?= e(excerpt($post['excerpt'] ?: $post['content'])) ?></p>
-                            <a class="text-link" href="<?= url('blog-single.php?slug=' . urlencode($post['slug'])) ?>">Read More</a>
+                            <a class="text-link" href="<?= blog_post_url($post['slug']) ?>">Read More</a>
                         </div>
                     </article>
                 <?php endforeach; ?>

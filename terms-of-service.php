@@ -1,6 +1,7 @@
 <?php
-$page_title = 'Terms of Service | Humara Shikshalya';
-$page_desc = 'Terms of Service for using the Humara Shikshalya website and services.';
+$page_title = 'Terms of Service';
+$page_title_full = 'Terms of Service | Humara Shikshalya';
+$page_desc = 'Terms of Service for using the Humara Shikshalya website, a Section 8 NGO in New Delhi.';
 $page_robots = 'index, follow';
 require_once __DIR__ . '/includes/header.php';
 ?>
@@ -14,8 +15,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 </section>
 
-<section class="section has-shapes">
-    <?php site_shapes(); ?>
+<section class="section">
     <div class="container">
         <div class="narrow rich-text">
             <p><strong>Last updated:</strong> <?= date('F j, Y') ?></p>

@@ -80,13 +80,28 @@ define('SITE_PHONE_TEL', '+919818826507');
 define('SITE_WHATSAPP', '919818826507');
 define('SITE_WHATSAPP_TEXT', 'Hello Humara Shikshalya, I would like to know more.');
 define('SITE_WHATSAPP_URL', 'https://wa.me/' . SITE_WHATSAPP . '?text=' . rawurlencode(SITE_WHATSAPP_TEXT));
+define('SITE_WHATSAPP_CHANNEL_URL', 'https://whatsapp.com/channel/0029VaSc9C99WtC8NIWtls47');
+// Linktree profile (QR image: assets/img/contact-linktree-qr.png)
+define('SITE_LINKTREE_URL', trim((string) ($_ENV['SITE_LINKTREE_URL'] ?? getenv('SITE_LINKTREE_URL') ?: 'https://linktr.ee/shikshalya')));
 define('SITE_ADDRESS', 'F-253, First Floor, F Block, Laxmi Nagar, New Delhi (East) 110031');
+define('SITE_ADDRESS_NOIDA', 'Street No. 16, D-Block, Village Chhajarsi, Sector 63, Noida, Uttar Pradesh – 201301');
 define('SITE_WEBSITE', 'https://www.humarashikshalya.com/');
 // Public origin for canonical / Open Graph / sitemap (override in .env if needed)
 define('SITE_URL', rtrim($_ENV['SITE_URL'] ?? getenv('SITE_URL') ?: 'https://www.humarashikshalya.com', '/'));
 define('SITE_MAP_QUERY', 'F-253, First Floor, F Block, Laxmi Nagar, New Delhi 110031');
+define('SITE_MAP_QUERY_NOIDA', 'Street No. 16, D-Block, Village Chhajarsi, Sector 63, Noida, Uttar Pradesh 201301');
 define('SITE_MAPS_URL', 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode(SITE_MAP_QUERY));
+define('SITE_MAPS_URL_NOIDA', 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode(SITE_MAP_QUERY_NOIDA));
 define('SITE_MAPS_EMBED', 'https://maps.google.com/maps?q=' . rawurlencode(SITE_MAP_QUERY) . '&z=17&output=embed');
+define('SITE_MAPS_EMBED_NOIDA', 'https://maps.google.com/maps?q=' . rawurlencode(SITE_MAP_QUERY_NOIDA) . '&z=17&output=embed');
+
+define('DONATION_BANK_HOLDER', 'HUMARA SHIKSHALYA FOUNDATION');
+define('DONATION_BANK_NAME', 'State Bank of India (SBI)');
+define('DONATION_BANK_BRANCH', 'D-211/1, Sector 61, GB Nagar, UP 201301');
+define('DONATION_BANK_BRANCH_CODE', '5222');
+define('DONATION_BANK_ACCOUNT', '43046985348');
+define('DONATION_BANK_IFSC', 'SBIN0005222');
+define('DONATION_UPI_ID', 'shikshalya2024@sbi');
 
 // Always open live site on https://www...
 (static function (): void {
@@ -112,12 +127,16 @@ define('SITE_MAPS_EMBED', 'https://maps.google.com/maps?q=' . rawurlencode(SITE_
     exit;
 })();
 
-// Optional SMTP. Leave blank to use PHP mail(). For Gmail, use an App Password.
-define('SMTP_HOST', '');
-define('SMTP_PORT', 587);
-define('SMTP_USER', '');
-define('SMTP_PASS', '');
-define('SMTP_SECURE', 'tls');
+// Default recovery email for the primary admin (saved to admins.email when none is set).
+define('ADMIN_RECOVERY_EMAIL', 'ngo.hsfoundation@gmail.com');
+
+// SMTP fallback. Settings saved on the dashboard's Email settings page take priority.
+// Without any SMTP password, PHP mail() is used.
+define('SMTP_HOST', $_ENV['SMTP_HOST'] ?? getenv('SMTP_HOST') ?: 'smtp.gmail.com');
+define('SMTP_PORT', (int) ($_ENV['SMTP_PORT'] ?? getenv('SMTP_PORT') ?: 587));
+define('SMTP_USER', $_ENV['SMTP_USER'] ?? getenv('SMTP_USER') ?: SITE_EMAIL);
+define('SMTP_PASS', $_ENV['SMTP_PASS'] ?? getenv('SMTP_PASS') ?: '');
+define('SMTP_SECURE', $_ENV['SMTP_SECURE'] ?? getenv('SMTP_SECURE') ?: 'tls');
 
 function db(): PDO
 {
@@ -145,14 +164,25 @@ function url(string $path = ''): string
         return $base === '' ? '/' : $base . '/';
     }
 
+    $query = '';
+    $qpos = strpos($path, '?');
+    if ($qpos !== false) {
+        $query = substr($path, $qpos);
+        $path = substr($path, 0, $qpos);
+    }
+
     if (str_ends_with($path, '.php')) {
         $path = preg_replace('/\.php$/', '', $path) ?: $path;
     }
 
-    if ($base === '') {
-        return '/' . $path;
+    if ($path === 'index') {
+        return $base === '' ? '/' : $base . '/';
     }
-    return $base . '/' . $path;
+
+    if ($base === '') {
+        return '/' . $path . $query;
+    }
+    return $base . '/' . $path . $query;
 }
 
 function route(string $path = ''): string
@@ -190,11 +220,19 @@ function e(?string $str): string
     return htmlspecialchars((string) $str, ENT_QUOTES, 'UTF-8');
 }
 
+function required_mark(): string
+{
+    return '<span class="req" aria-hidden="true">*</span>';
+}
+
 function is_active(string $file): string
 {
     return basename($_SERVER['PHP_SELF']) === $file ? 'active' : '';
 }
 
 require_once __DIR__ . '/functions.php';
+require_once __DIR__ . '/admin_recovery.php';
+require_once __DIR__ . '/blog_helpers.php';
+remove_legacy_faq_tables();
 require_once __DIR__ . '/seo.php';
 require_once __DIR__ . '/aeo.php';

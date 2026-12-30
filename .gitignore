@@ -1,1 +1,2 @@
 .env
+includes/mail-settings.local.php*

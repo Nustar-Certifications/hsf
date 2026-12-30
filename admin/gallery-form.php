@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/auth.php';
+require_once ROOT_PATH . '/includes/remote_image.php';
 ensure_gallery_table();
+$imageUrlValue = '';
 
 $id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $item = [
@@ -29,7 +31,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $status = ($_POST['status'] ?? 'published') === 'draft' ? 'draft' : 'published';
     $sort_order = (int) ($_POST['sort_order'] ?? 0);
     $image = $item['image'] ?? '';
-    $error = '';
+    $imageUrlValue = trim(admin_post('image_url'));
+    $replacedImage = '';
+    $error = admin_csrf_valid() ? '' : 'Your session expired. Please try again.';
     $saved = 0;
 
     $uploadDir = ROOT_PATH . '/uploads/gallery';
@@ -55,8 +59,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $files[] = $_FILES['image'];
     }
 
-    if ($id) {
-        if ($files) {
+    if ($error !== '') {
+        // Invalid form token; the error is shown below.
+    } elseif ($id) {
+        if ($files && $imageUrlValue !== '') {
+            $error = 'Please either upload a photo or paste a link, not both.';
+        } elseif ($files) {
             $file = $files[0];
             $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
             if (!in_array($ext, $allowed, true) || $file['size'] > 4 * 1024 * 1024) {
@@ -71,29 +79,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $image = url('uploads/gallery/' . $fileName);
                 }
             }
-        } elseif (trim($_POST['image_url'] ?? '') !== '') {
-            $newUrl = trim($_POST['image_url']);
-            if ($newUrl !== $image) {
-                delete_local_upload($image);
-                $image = $newUrl;
+        } elseif ($imageUrlValue !== '' && $imageUrlValue !== $image) {
+            $imported = remote_image_save($imageUrlValue, 'gallery', 'gallery');
+            if ($imported['error'] !== '') {
+                $error = $imported['error'];
+            } else {
+                $replacedImage = (string) $image;
+                $image = $imported['path'];
             }
         }
 
         if ($error === '' && $image === '') {
-            $error = 'Please upload a photo or paste an image URL.';
+            $error = 'Please upload a photo or paste a photo link.';
         }
 
         if ($error === '') {
             $stmt = db()->prepare('UPDATE gallery_images SET image=?, alt=?, status=?, sort_order=? WHERE id=?');
             $stmt->execute([$image, $alt, $status, $sort_order, $id]);
+            delete_local_upload($replacedImage);
             flash('ok', 'Photo updated.');
             header('Location: ' . url('admin/gallery.php'));
             exit;
         }
     } else {
-        $urlImage = trim($_POST['image_url'] ?? '');
-        if (!$files && $urlImage === '') {
-            $error = 'Please upload at least one photo or paste an image URL.';
+        $urlImage = '';
+        if ($error === '' && !$files && $imageUrlValue === '') {
+            $error = 'Please upload at least one photo or paste a photo link.';
+        }
+
+        // Fetch the linked photo first so a bad link does not leave a half-saved batch.
+        if ($error === '' && $imageUrlValue !== '') {
+            $imported = remote_image_save($imageUrlValue, 'gallery', 'gallery');
+            $error = $imported['error'];
+            $urlImage = $imported['path'];
         }
 
         if ($error === '' && $files) {
@@ -114,10 +132,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        if ($error === '' && $urlImage !== '' && !$files) {
-            $stmt = db()->prepare('INSERT INTO gallery_images (image, alt, status, sort_order) VALUES (?, ?, ?, ?)');
-            $stmt->execute([$urlImage, $alt !== '' ? $alt : 'Gallery photo', $status, $sort_order]);
-            $saved++;
+        if ($urlImage !== '') {
+            if ($error === '') {
+                $stmt = db()->prepare('INSERT INTO gallery_images (image, alt, status, sort_order) VALUES (?, ?, ?, ?)');
+                $stmt->execute([$urlImage, $alt !== '' ? $alt : 'Gallery photo', $status, $sort_order + count($files)]);
+                $saved++;
+            } else {
+                delete_local_upload($urlImage);
+            }
         }
 
         if ($error === '' && $saved > 0) {
@@ -146,12 +168,15 @@ require_once __DIR__ . '/header.php';
 <p class="lead"><?= $id ? 'Replace the image, caption or display order.' : 'Upload one or more photos. Lower display order appears first — the first 4 published photos show on the homepage.' ?></p>
 
 <form class="admin-form" method="post" enctype="multipart/form-data">
-    <label><?= $id ? 'Replace photo' : 'Upload photos' ?>
+    <?= admin_csrf_field() ?>
+    <p class="form-fields-note"><?= required_mark() ?> Required fields</p>
+    <?php if (!$id): ?>
+        <p class="field-caption">Add at least one photo <?= required_mark() ?> — upload file(s) or paste a photo link.</p>
+    <?php endif; ?>
+    <label><span class="field-label"><?= $id ? 'Replace photo' : 'Upload photos' ?></span>
         <input type="file" name="<?= $id ? 'image' : 'images[]' ?>" accept="image/*" <?= $id ? '' : 'multiple' ?>>
     </label>
-    <label>Or paste photo URL
-        <input type="text" name="image_url" value="<?= e($item['image']) ?>" placeholder="https://...">
-    </label>
+    <?php require __DIR__ . '/partials/image-url-field.php'; ?>
     <?php if (!empty($item['image'])): ?>
         <p class="lead">Current photo:<br><img class="gallery-preview-thumb" src="<?= e($item['image']) ?>" alt="<?= e(image_alt_for_page('gallery', $item['alt'] ?: 'Gallery photo')) ?>"></p>
     <?php endif; ?>

@@ -86,8 +86,9 @@ require_once __DIR__ . '/header.php';
 <p class="lead"><?= $id ? 'Replace the logo, name or display order.' : 'Upload a partner logo. Published logos scroll on the homepage.' ?></p>
 
 <form class="admin-form" method="post" enctype="multipart/form-data">
-    <label><?= $id ? 'Replace logo' : 'Upload logo' ?>
-        <input type="file" name="image" accept="image/*,.svg">
+    <p class="form-fields-note"><?= required_mark() ?> Required fields</p>
+    <label><span class="field-label"><?= $id ? 'Replace logo' : 'Upload logo' ?><?= $id ? '' : ' ' . required_mark() ?></span>
+        <input type="file" name="image" accept="image/*,.svg"<?= $id ? '' : ' required' ?>>
     </label>
     <?php if (!empty($item['image'])): ?>
         <p class="lead">Current logo:<br><img class="partner-preview-thumb" src="<?= e($item['image']) ?>" alt=""></p>

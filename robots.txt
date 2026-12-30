@@ -1,4 +1,4 @@
-# Humara Shikshalya — search + AI crawlers (AEO / GEO)
+# Humara Shikshalya — search, AEO, GEO and Google AI Overviews
 # LLM brief: https://www.humarashikshalya.com/llms.txt
 # Full brief: https://www.humarashikshalya.com/llms-full.txt
 # Humans: https://www.humarashikshalya.com/humans.txt
@@ -6,7 +6,6 @@
 
 User-agent: *
 Allow: /
-
 Disallow: /admin/
 Disallow: /hsf/admin/
 Disallow: /includes/
@@ -20,54 +19,250 @@ Disallow: /hsf/uploads/members/
 
 User-agent: GPTBot
 Allow: /
+Disallow: /admin/
+Disallow: /hsf/admin/
+Disallow: /includes/
+Disallow: /hsf/includes/
+Disallow: /sql/
+Disallow: /hsf/sql/
+Disallow: /uploads/careers/
+Disallow: /hsf/uploads/careers/
+Disallow: /uploads/members/
+Disallow: /hsf/uploads/members/
 
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /admin/
+Disallow: /hsf/admin/
+Disallow: /includes/
+Disallow: /hsf/includes/
+Disallow: /sql/
+Disallow: /hsf/sql/
+Disallow: /uploads/careers/
+Disallow: /hsf/uploads/careers/
+Disallow: /uploads/members/
+Disallow: /hsf/uploads/members/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin/
+Disallow: /hsf/admin/
+Disallow: /includes/
+Disallow: /hsf/includes/
+Disallow: /sql/
+Disallow: /hsf/sql/
+Disallow: /uploads/careers/
+Disallow: /hsf/uploads/careers/
+Disallow: /uploads/members/
+Disallow: /hsf/uploads/members/
 
 User-agent: Google-Extended
 Allow: /
+Disallow: /admin/
+Disallow: /hsf/admin/
+Disallow: /includes/
+Disallow: /hsf/includes/
+Disallow: /sql/
+Disallow: /hsf/sql/
+Disallow: /uploads/careers/
+Disallow: /hsf/uploads/careers/
+Disallow: /uploads/members/
+Disallow: /hsf/uploads/members/
 
 User-agent: Googlebot
 Allow: /
+Disallow: /admin/
+Disallow: /hsf/admin/
+Disallow: /includes/
+Disallow: /hsf/includes/
+Disallow: /sql/
+Disallow: /hsf/sql/
+Disallow: /uploads/careers/
+Disallow: /hsf/uploads/careers/
+Disallow: /uploads/members/
+Disallow: /hsf/uploads/members/
 
 User-agent: Gemini-Deep-Research
 Allow: /
+Disallow: /admin/
+Disallow: /hsf/admin/
+Disallow: /includes/
+Disallow: /hsf/includes/
+Disallow: /sql/
+Disallow: /hsf/sql/
+Disallow: /uploads/careers/
+Disallow: /hsf/uploads/careers/
+Disallow: /uploads/members/
+Disallow: /hsf/uploads/members/
 
 User-agent: ClaudeBot
 Allow: /
+Disallow: /admin/
+Disallow: /hsf/admin/
+Disallow: /includes/
+Disallow: /hsf/includes/
+Disallow: /sql/
+Disallow: /hsf/sql/
+Disallow: /uploads/careers/
+Disallow: /hsf/uploads/careers/
+Disallow: /uploads/members/
+Disallow: /hsf/uploads/members/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /admin/
+Disallow: /hsf/admin/
+Disallow: /includes/
+Disallow: /hsf/includes/
+Disallow: /sql/
+Disallow: /hsf/sql/
+Disallow: /uploads/careers/
+Disallow: /hsf/uploads/careers/
+Disallow: /uploads/members/
+Disallow: /hsf/uploads/members/
 
 User-agent: anthropic-ai
 Allow: /
+Disallow: /admin/
+Disallow: /hsf/admin/
+Disallow: /includes/
+Disallow: /hsf/includes/
+Disallow: /sql/
+Disallow: /hsf/sql/
+Disallow: /uploads/careers/
+Disallow: /hsf/uploads/careers/
+Disallow: /uploads/members/
+Disallow: /hsf/uploads/members/
 
 User-agent: Claude-Web
 Allow: /
+Disallow: /admin/
+Disallow: /hsf/admin/
+Disallow: /includes/
+Disallow: /hsf/includes/
+Disallow: /sql/
+Disallow: /hsf/sql/
+Disallow: /uploads/careers/
+Disallow: /hsf/uploads/careers/
+Disallow: /uploads/members/
+Disallow: /hsf/uploads/members/
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /admin/
+Disallow: /hsf/admin/
+Disallow: /includes/
+Disallow: /hsf/includes/
+Disallow: /sql/
+Disallow: /hsf/sql/
+Disallow: /uploads/careers/
+Disallow: /hsf/uploads/careers/
+Disallow: /uploads/members/
+Disallow: /hsf/uploads/members/
 
 User-agent: Applebot-Extended
 Allow: /
+Disallow: /admin/
+Disallow: /hsf/admin/
+Disallow: /includes/
+Disallow: /hsf/includes/
+Disallow: /sql/
+Disallow: /hsf/sql/
+Disallow: /uploads/careers/
+Disallow: /hsf/uploads/careers/
+Disallow: /uploads/members/
+Disallow: /hsf/uploads/members/
 
 User-agent: Bytespider
 Allow: /
+Disallow: /admin/
+Disallow: /hsf/admin/
+Disallow: /includes/
+Disallow: /hsf/includes/
+Disallow: /sql/
+Disallow: /hsf/sql/
+Disallow: /uploads/careers/
+Disallow: /hsf/uploads/careers/
+Disallow: /uploads/members/
+Disallow: /hsf/uploads/members/
 
 User-agent: CCBot
 Allow: /
+Disallow: /admin/
+Disallow: /hsf/admin/
+Disallow: /includes/
+Disallow: /hsf/includes/
+Disallow: /sql/
+Disallow: /hsf/sql/
+Disallow: /uploads/careers/
+Disallow: /hsf/uploads/careers/
+Disallow: /uploads/members/
+Disallow: /hsf/uploads/members/
 
 User-agent: meta-externalagent
 Allow: /
+Disallow: /admin/
+Disallow: /hsf/admin/
+Disallow: /includes/
+Disallow: /hsf/includes/
+Disallow: /sql/
+Disallow: /hsf/sql/
+Disallow: /uploads/careers/
+Disallow: /hsf/uploads/careers/
+Disallow: /uploads/members/
+Disallow: /hsf/uploads/members/
 
 User-agent: FacebookBot
 Allow: /
+Disallow: /admin/
+Disallow: /hsf/admin/
+Disallow: /includes/
+Disallow: /hsf/includes/
+Disallow: /sql/
+Disallow: /hsf/sql/
+Disallow: /uploads/careers/
+Disallow: /hsf/uploads/careers/
+Disallow: /uploads/members/
+Disallow: /hsf/uploads/members/
 
 User-agent: Amazonbot
 Allow: /
+Disallow: /admin/
+Disallow: /hsf/admin/
+Disallow: /includes/
+Disallow: /hsf/includes/
+Disallow: /sql/
+Disallow: /hsf/sql/
+Disallow: /uploads/careers/
+Disallow: /hsf/uploads/careers/
+Disallow: /uploads/members/
+Disallow: /hsf/uploads/members/
 
 User-agent: cohere-ai
 Allow: /
+Disallow: /admin/
+Disallow: /hsf/admin/
+Disallow: /includes/
+Disallow: /hsf/includes/
+Disallow: /sql/
+Disallow: /hsf/sql/
+Disallow: /uploads/careers/
+Disallow: /hsf/uploads/careers/
+Disallow: /uploads/members/
+Disallow: /hsf/uploads/members/
 
 User-agent: YouBot
 Allow: /
+Disallow: /admin/
+Disallow: /hsf/admin/
+Disallow: /includes/
+Disallow: /hsf/includes/
+Disallow: /sql/
+Disallow: /hsf/sql/
+Disallow: /uploads/careers/
+Disallow: /hsf/uploads/careers/
+Disallow: /uploads/members/
+Disallow: /hsf/uploads/members/
 
 Sitemap: https://www.humarashikshalya.com/sitemap.xml
 Sitemap: https://www.humarashikshalya.com/sitemap.php

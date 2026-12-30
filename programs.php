@@ -1,6 +1,7 @@
 <?php
-$page_title = 'Programs | Humara Shikshalya';
-$page_desc = 'Explore our programmes for free education, women empowerment, health awareness and community development.';
+$page_title = 'Programs';
+$page_title_full = 'Free Education Programs | Humara Shikshalya';
+$page_desc = 'Free education, women empowerment, health awareness and community programmes by Humara Shikshalya, a Section 8 NGO in Delhi and Noida.';
 require_once __DIR__ . '/includes/header.php';
 $programs = published_programs();
 ?>
@@ -10,12 +11,11 @@ $programs = published_programs();
     <div class="container">
         <p class="eyebrow">What we do</p>
         <h1>Our Programs</h1>
-        <p>Every programme is built around dignity, learning and lasting change.</p>
+        <p class="aeo-answer">Humara Shikshalya runs free education, women empowerment, health awareness and community programmes in Delhi NCR, including free education centres in Noida.</p>
     </div>
 </section>
 
-<section class="section programs has-shapes">
-    <?php site_shapes(); ?>
+<section class="section programs">
     <div class="container">
         <?php if (!$programs): ?>
             <p class="muted-note">Programmes will appear here soon.</p>

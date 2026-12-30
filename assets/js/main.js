@@ -38,8 +38,78 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.key === 'Escape') setNavOpen(false);
     });
     window.addEventListener('resize', () => {
-        if (window.innerWidth > 960) setNavOpen(false);
+        if (window.innerWidth > 1100) setNavOpen(false);
     });
+
+    const celebrateReveal = document.querySelector('.celebrate-reveal');
+    if (celebrateReveal && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const wrapCelebrateWords = (el, startIndex) => {
+            let index = startIndex;
+            const parts = (el.textContent || '').trim().split(/(\s+)/);
+            el.textContent = '';
+            parts.forEach((part) => {
+                if (!part) return;
+                if (/^\s+$/.test(part)) {
+                    el.appendChild(document.createTextNode(part));
+                    return;
+                }
+                const span = document.createElement('span');
+                span.className = 'celebrate-word';
+                span.style.setProperty('--reveal-i', String(index));
+                span.textContent = part;
+                el.appendChild(span);
+                index += 1;
+            });
+            return index;
+        };
+
+        let revealIndex = 0;
+        const celebrateEyebrow = celebrateReveal.querySelector('.eyebrow.celebrate-piece');
+        if (celebrateEyebrow) {
+            celebrateEyebrow.style.setProperty('--reveal-i', String(revealIndex));
+            revealIndex += 1;
+        }
+        const celebrateHeading = celebrateReveal.querySelector('#celebrate-kids-heading');
+        const celebrateBody = celebrateReveal.querySelector('.celebrate-body');
+        if (celebrateHeading) revealIndex = wrapCelebrateWords(celebrateHeading, revealIndex);
+        if (celebrateBody) revealIndex = wrapCelebrateWords(celebrateBody, revealIndex);
+        const celebrateCta = celebrateReveal.querySelector('.btn-celebrate');
+        if (celebrateCta) celebrateCta.style.setProperty('--reveal-i', String(revealIndex));
+
+        celebrateReveal.classList.add('is-ready');
+
+        const celebrateIo = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                celebrateReveal.classList.add('is-in-view');
+                celebrateIo.unobserve(entry.target);
+            });
+        }, { threshold: 0.35 });
+        celebrateIo.observe(celebrateReveal.closest('.celebrate-kids') || celebrateReveal);
+    }
+
+    const celebrateCopy = document.querySelector('.celebrate-kids .celebrate-copy');
+    const celebrateFit = celebrateCopy?.querySelector('.celebrate-fit');
+    const celebrateImg = document.querySelector('.celebrate-kids .celebrate-stage-bg');
+    const fitCelebrateCopy = () => {
+        if (!celebrateCopy || !celebrateFit) return;
+        celebrateFit.style.transform = 'none';
+        const availW = celebrateCopy.clientWidth;
+        const availH = celebrateCopy.clientHeight;
+        const needW = celebrateFit.scrollWidth;
+        const needH = celebrateFit.scrollHeight;
+        if (availW < 8 || availH < 8 || !needW || !needH) return;
+        const scale = Math.min(1, (availW - 2) / needW, (availH - 2) / needH);
+        celebrateFit.style.transform = scale < 0.992 ? `scale(${scale.toFixed(4)})` : 'none';
+    };
+    fitCelebrateCopy();
+    celebrateImg?.addEventListener('load', fitCelebrateCopy);
+    window.addEventListener('resize', fitCelebrateCopy);
+    document.fonts?.ready?.then(fitCelebrateCopy);
+    if (window.ResizeObserver && celebrateCopy) {
+        const celebrateFitObserver = new ResizeObserver(fitCelebrateCopy);
+        celebrateFitObserver.observe(celebrateCopy);
+    }
 
     const counters = document.querySelectorAll('.count');
     if (counters.length) {
@@ -64,6 +134,145 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }, { threshold: 0.4 });
         counters.forEach((c) => io.observe(c));
+    }
+
+    const timelineShell = document.querySelector('.timeline-shell');
+    const timelineItems = timelineShell?.querySelectorAll('.timeline-item');
+    const historyHighlights = document.querySelector('.history-highlights');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const timelineList = document.getElementById('journeyTimeline');
+
+    if (timelineShell && timelineItems?.length && timelineList) {
+        const timelineMq = window.matchMedia('(min-width: 769px)');
+        const gap = () => {
+            const fromShell = getComputedStyle(timelineShell).getPropertyValue('--timeline-stack-gap').trim();
+            const fromList = getComputedStyle(timelineList).getPropertyValue('--timeline-stack-gap').trim();
+            const raw = fromList || fromShell;
+            const parsed = parseFloat(raw);
+            return Number.isFinite(parsed) ? parsed : 40;
+        };
+
+        const layoutTimelineStack = () => {
+            const stackGap = gap();
+            if (!timelineMq.matches) {
+                timelineList.style.height = '';
+                timelineItems.forEach((item) => {
+                    item.style.top = '';
+                });
+                return;
+            }
+
+            const leftItems = [...timelineItems].filter((item) => item.classList.contains('timeline-item--left'));
+            const rightItems = [...timelineItems].filter((item) => item.classList.contains('timeline-item--right'));
+            const laneClear = Math.max(16, Math.round(stackGap * 0.28));
+
+            let leftY = 0;
+            leftItems.forEach((item, index) => {
+                item.style.top = `${leftY}px`;
+                const rightBetween = rightItems[index];
+                if (rightBetween && index < leftItems.length - 1) {
+                    leftY += item.offsetHeight + stackGap + rightBetween.offsetHeight + stackGap;
+                } else {
+                    leftY += item.offsetHeight;
+                }
+            });
+
+            rightItems.forEach((item, index) => {
+                const above = leftItems[index];
+                const below = leftItems[index + 1];
+                if (above && below) {
+                    const slotTop = above.offsetTop + above.offsetHeight;
+                    const slotBottom = below.offsetTop;
+                    const mid = (slotTop + slotBottom) / 2;
+                    let top = mid - item.offsetHeight / 2;
+                    const minTop = slotTop + laneClear;
+                    const maxTop = slotBottom - item.offsetHeight - laneClear;
+                    if (maxTop >= minTop) top = Math.min(Math.max(top, minTop), maxTop);
+                    item.style.top = `${top}px`;
+                } else if (above) {
+                    item.style.top = `${above.offsetTop + above.offsetHeight + stackGap}px`;
+                } else {
+                    item.style.top = '0px';
+                }
+            });
+
+            let maxBottom = 0;
+            timelineItems.forEach((item) => {
+                maxBottom = Math.max(maxBottom, item.offsetTop + item.offsetHeight);
+            });
+            timelineList.style.height = `${Math.ceil(maxBottom)}px`;
+        };
+
+        const updateTimelineLine = () => {
+            layoutTimelineStack();
+            const rect = timelineShell.getBoundingClientRect();
+            const vh = window.innerHeight;
+            const start = vh * 0.82;
+            const travelled = start - rect.top;
+            const span = Math.max(rect.height - vh * 0.25, 1);
+            const progress = Math.max(0, Math.min(1, travelled / span));
+            timelineShell.style.setProperty('--timeline-line-progress', progress.toFixed(3));
+        };
+
+        if (reduceMotion) {
+            timelineItems.forEach((item) => item.classList.add('is-visible'));
+            timelineShell.style.setProperty('--timeline-line-progress', '1');
+            layoutTimelineStack();
+        } else {
+            const itemIo = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                    if (!entry.isIntersecting) return;
+                    entry.target.classList.add('is-visible');
+                    itemIo.unobserve(entry.target);
+                });
+            }, { rootMargin: '0px 0px -12% 0px', threshold: 0.2 });
+
+            timelineItems.forEach((item) => itemIo.observe(item));
+
+            window.addEventListener('scroll', updateTimelineLine, { passive: true });
+            window.addEventListener('resize', updateTimelineLine);
+            timelineMq.addEventListener('change', updateTimelineLine);
+            if (window.ResizeObserver) {
+                const timelineRo = new ResizeObserver(() => updateTimelineLine());
+                timelineItems.forEach((item) => timelineRo.observe(item));
+            }
+            document.fonts?.ready?.then(updateTimelineLine);
+            updateTimelineLine();
+        }
+    }
+
+    if (historyHighlights) {
+        if (reduceMotion) {
+            historyHighlights.classList.add('is-visible');
+        } else {
+            historyHighlights.classList.add('is-animated');
+            const highlightsIo = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                    if (!entry.isIntersecting) return;
+                    historyHighlights.classList.add('is-visible');
+                    highlightsIo.unobserve(entry.target);
+                });
+            }, { threshold: 0.35 });
+            highlightsIo.observe(historyHighlights);
+        }
+    }
+
+    const donationGiveCards = document.querySelector('.donation-give-cards');
+    if (donationGiveCards) {
+        if (reduceMotion) {
+            donationGiveCards.classList.add('is-visible');
+        } else {
+            donationGiveCards.classList.add('is-animated');
+            const donationCardsIo = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                    if (!entry.isIntersecting) return;
+                    donationGiveCards.classList.add('is-visible');
+                    donationCardsIo.unobserve(entry.target);
+                });
+            }, { threshold: 0.25 });
+            donationCardsIo.observe(donationGiveCards);
+        }
     }
 
     const lightbox = document.getElementById('lightbox');
@@ -144,6 +353,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const testimonialSlider = document.querySelector('.testimonial-slider.is-slider');
     if (testimonialSlider) bindCardSlider(testimonialSlider, '.testimonial-card');
 
+    const occupationSelect = document.getElementById('occupationSelect');
+    const occupationOtherWrap = document.getElementById('occupationOtherWrap');
+    const occupationOther = document.getElementById('occupationOther');
+    if (occupationSelect && occupationOtherWrap && occupationOther) {
+        const syncOccupationOther = () => {
+            const isOther = occupationSelect.value === 'Other';
+            occupationOtherWrap.hidden = !isOther;
+            occupationOther.required = isOther;
+            if (!isOther) {
+                occupationOther.value = '';
+            }
+        };
+        occupationSelect.addEventListener('change', syncOccupationOther);
+        syncOccupationOther();
+    }
+
     const aadharInput = document.getElementById('aadharInput');
     const aadharAddBtn = document.getElementById('aadharAddBtn');
     const aadharList = document.getElementById('aadharList');
@@ -210,8 +435,29 @@ document.addEventListener('DOMContentLoaded', () => {
     careerModal?.querySelectorAll('[data-close-modal]').forEach((el) => {
         el.addEventListener('click', closeCareerModal);
     });
+
+    const memberModal = document.getElementById('memberSuccessModal');
+    const closeMemberModal = () => {
+        if (!memberModal) return;
+        memberModal.classList.remove('open');
+        document.body.classList.remove('member-success-open');
+        memberModal.remove();
+        const url = new URL(window.location.href);
+        url.searchParams.delete('sent');
+        history.replaceState({}, '', url.pathname + url.search + url.hash);
+    };
+    if (memberModal) {
+        document.body.classList.add('member-success-open');
+        memberModal.querySelectorAll('[data-close-member-modal]').forEach((el) => {
+            el.addEventListener('click', closeMemberModal);
+        });
+    }
+
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeCareerModal();
+        if (e.key === 'Escape') {
+            closeCareerModal();
+            closeMemberModal();
+        }
     });
 
     const cursorRoot = document.getElementById('siteCursor');

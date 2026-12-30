@@ -1,20 +1,31 @@
 <?php
 $adminTitle = 'Messages';
 $adminPage = 'messages';
+$adminInboxScript = true;
 require_once __DIR__ . '/header.php';
+require_once dirname(__DIR__) . '/includes/admin_exports.php';
+
 ensure_contact_messages_table();
-$messages = db()->query('SELECT * FROM contact_messages WHERE deleted_at IS NULL ORDER BY created_at DESC')->fetchAll();
+$filters = admin_inbox_parse_filters();
+$allMessages = db()->query('SELECT * FROM contact_messages WHERE deleted_at IS NULL ORDER BY created_at DESC')->fetchAll();
+$messages = admin_inbox_fetch('messages', $filters);
+
+$inboxType = 'messages';
+$inboxKicker = 'Contact enquiries';
+$inboxTitle = 'Contact messages';
+$inboxSubtitle = 'Every contact form submission is stored here and emailed to ' . SITE_EMAIL . '.';
+$inboxShown = count($messages);
+$inboxTotal = count($allMessages);
+$inboxFormAction = url('admin/messages.php');
+
+require __DIR__ . '/partials/inbox-toolbar.php';
 ?>
 
-<div class="panel-head">
-    <h1>Contact messages</h1>
-    <p class="lead" style="margin:0"><?= count($messages) ?> quer<?= count($messages) === 1 ? 'y' : 'ies' ?> from the website form</p>
-</div>
-<p class="lead">Every contact form submission is stored here and emailed to <?= e(SITE_EMAIL) ?>.</p>
-
-<div class="panel">
-    <?php if (!$messages): ?>
-        <p>No messages yet.</p>
+<div class="panel inbox-admin-table">
+    <?php if (!$allMessages): ?>
+        <p class="inbox-admin-empty">No messages yet.</p>
+    <?php elseif (!$messages): ?>
+        <p class="inbox-admin-empty">No messages match this filter.</p>
     <?php else: ?>
         <table>
             <thead>
@@ -44,8 +55,8 @@ $messages = db()->query('SELECT * FROM contact_messages WHERE deleted_at IS NULL
                     <td><?= e($row['subject'] ?: 'General query') ?></td>
                     <td class="message-preview"><?= e($row['message']) ?></td>
                     <td><?= format_date($row['created_at']) ?></td>
-                    <td class="actions">
-                        <a class="danger" href="<?= url('admin/message-delete.php?id=' . $row['id']) ?>" onclick="return confirm('Move this message to trash?')">Delete</a>
+                    <td class="actions inbox-admin-actions">
+                        <a class="inbox-admin-delete" href="<?= url('admin/message-delete.php?id=' . $row['id']) ?>" onclick="return confirm('Move this message to trash?')">Delete</a>
                     </td>
                 </tr>
             <?php endforeach; ?>

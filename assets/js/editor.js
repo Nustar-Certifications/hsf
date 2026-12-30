@@ -13,7 +13,8 @@
             el.id = 'js-editor-' + index;
         }
 
-        CKEDITOR.replace(el.id, {
+        const isBlogEditor = el.getAttribute('data-blog-editor') === '1';
+        const editorConfig = {
             versionCheck: false,
             height: Number(el.getAttribute('data-height') || 300),
             contentsCss: [CKEDITOR.getUrl('contents.css'), editorCss].filter(Boolean),
@@ -35,7 +36,77 @@
                 { name: 'links', items: ['Link', 'Unlink'] },
                 { name: 'tools', items: ['Maximize', 'Source'] }
             ]
-        });
+        };
+
+        if (isBlogEditor) {
+            editorConfig.removeDialogTabs = 'image:advanced';
+            editorConfig.extraAllowedContent = 'u; a[!href,target,rel](hsf-link-plain){text-decoration}; strong; em; b; i; span{text-decoration}';
+        }
+
+        const instance = CKEDITOR.replace(el.id, editorConfig);
+
+        if (isBlogEditor) {
+            CKEDITOR.on('dialogDefinition', (ev) => {
+                if (ev.data.name === 'link' && ev.data.definition.getContents('info')) {
+                    const info = ev.data.definition.getContents('info');
+                    info.add({
+                        type: 'checkbox',
+                        id: 'hsfLinkUnderline',
+                        label: 'Underline this link',
+                        default: 'checked',
+                        setup(data) {
+                            if (!data.advanced) {
+                                data.advanced = {};
+                            }
+                            const cls = String(data.advanced.advCSSClasses || '');
+                            this.setValue(cls.indexOf('hsf-link-plain') === -1);
+                        },
+                        commit(data) {
+                            if (!data.advanced) {
+                                data.advanced = {};
+                            }
+                            const parts = String(data.advanced.advCSSClasses || '')
+                                .split(/\s+/)
+                                .filter((c) => c && c !== 'hsf-link-plain');
+                            if (!this.getValue()) {
+                                parts.push('hsf-link-plain');
+                            }
+                            data.advanced.advCSSClasses = parts.join(' ');
+                        }
+                    }, 'linkType');
+                }
+                if (ev.data.name !== 'image' && ev.data.name !== 'image2') {
+                    return;
+                }
+                const info = ev.data.definition.getContents('info');
+                if (!info) {
+                    return;
+                }
+                const altField = info.get('txtAlt') || info.get('alt');
+                if (!altField) {
+                    return;
+                }
+                const originalSetup = altField.setup;
+                altField.setup = function setupAlt() {
+                    if (originalSetup) {
+                        originalSetup.apply(this, arguments);
+                    }
+                    const val = (this.getValue && this.getValue()) ? String(this.getValue()).trim() : '';
+                    const titleEl = document.getElementById('blog_title');
+                    const title = titleEl ? String(titleEl.value || '').trim() : '';
+                    const looksFile = /\.(jpe?g|png|gif|webp|svg)$/i.test(val) || /[\\/]/.test(val);
+                    if ((!val || looksFile) && title && this.setValue) {
+                        this.setValue(title);
+                    }
+                };
+            });
+            instance.on('instanceReady', () => {
+                const ed = instance;
+                if (ed.filter && ed.filter.allow) {
+                    ed.filter.allow('a[!href,target,rel](hsf-link-plain){text-decoration}', 'hsfLink');
+                }
+            });
+        }
     });
 
     document.querySelectorAll('form').forEach((form) => {

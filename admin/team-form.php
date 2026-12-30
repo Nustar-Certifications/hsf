@@ -134,11 +134,12 @@ require_once __DIR__ . '/header.php';
 <p class="lead">Photo on top, name and designation below. Social links are optional — fill only what you want to show.</p>
 
 <form class="admin-form" method="post" enctype="multipart/form-data">
+    <p class="form-fields-note"><?= required_mark() ?> Required fields</p>
     <div class="form-row">
-        <label>Name
+        <label><span class="field-label">Name <?= required_mark() ?></span>
             <input type="text" name="name" required value="<?= e($item['name']) ?>" placeholder="Priya Kapoor">
         </label>
-        <label>Role / designation
+        <label><span class="field-label">Role / designation <?= required_mark() ?></span>
             <input type="text" name="role" required value="<?= e($item['role']) ?>" placeholder="Programme Lead">
         </label>
     </div>

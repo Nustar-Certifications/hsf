@@ -1,4 +1,12 @@
 </main>
+<?php if (!empty($adminInboxScript)): ?>
+<script>
+window.HSF_ADMIN = {
+    exportBase: <?= json_encode(url('admin/export.php')) ?>
+};
+</script>
+<script src="<?= url('assets/js/admin-inbox.js') ?>?v=<?= @filemtime(__DIR__ . '/../assets/js/admin-inbox.js') ?: time() ?>"></script>
+<?php endif; ?>
 <?php if (!empty($useEditor)): ?>
 <script>
 window.HSF_EDITOR = {

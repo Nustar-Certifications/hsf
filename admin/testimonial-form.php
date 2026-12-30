@@ -88,15 +88,16 @@ require_once __DIR__ . '/header.php';
 <p class="lead">Photo and name show at the top of the card. Feedback appears below — format it with the editor.</p>
 
 <form class="admin-form with-editor" method="post" enctype="multipart/form-data">
+    <p class="form-fields-note"><?= required_mark() ?> Required fields</p>
     <div class="form-row">
-        <label>Name
+        <label><span class="field-label">Name <?= required_mark() ?></span>
             <input type="text" name="name" required value="<?= e($item['name']) ?>" placeholder="Meera Devi">
         </label>
-        <label>Role
+        <label><span class="field-label">Role <?= required_mark() ?></span>
             <input type="text" name="role" required value="<?= e($item['role']) ?>" placeholder="Parent, Volunteer, Student">
         </label>
     </div>
-    <label>Feedback
+    <label><span class="field-label">Feedback <?= required_mark() ?></span>
         <textarea class="js-editor" id="quote-editor" name="quote" rows="6" data-height="280" data-required="1"><?= e($item['quote']) ?></textarea>
     </label>
     <div class="form-row">

@@ -11,7 +11,7 @@ $icons = program_icons();
     <h1>Programs</h1>
     <a class="btn" href="<?= url('admin/program-form.php') ?>">Add program</a>
 </div>
-<p class="lead">The first 3 published programs appear on the homepage. The rest show on the Programs page.</p>
+<p class="lead">The first 5 published programs appear on the homepage, plus a link card to the full Programs page.</p>
 
 <div class="panel">
     <?php if (!$items): ?>

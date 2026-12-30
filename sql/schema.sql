@@ -4,7 +4,9 @@ USE hsf_db;
 CREATE TABLE IF NOT EXISTS admins (
     id INT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(50) NOT NULL UNIQUE,
+    email VARCHAR(150) NULL DEFAULT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
+    session_version INT NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
@@ -15,7 +17,13 @@ CREATE TABLE IF NOT EXISTS posts (
     excerpt TEXT,
     content LONGTEXT NOT NULL,
     image VARCHAR(255) DEFAULT NULL,
+    image_alt VARCHAR(255) DEFAULT NULL,
+    author VARCHAR(120) DEFAULT NULL,
+    meta_title VARCHAR(255) DEFAULT NULL,
+    meta_description TEXT DEFAULT NULL,
+    meta_keywords VARCHAR(500) DEFAULT NULL,
     status ENUM('draft','published') DEFAULT 'published',
+    published_at DATETIME DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     deleted_at DATETIME NULL DEFAULT NULL
@@ -59,7 +67,6 @@ CREATE TABLE IF NOT EXISTS gallery_images (
 
 CREATE TABLE IF NOT EXISTS hero_settings (
     id INT PRIMARY KEY DEFAULT 1,
-    pre_heading VARCHAR(200) NOT NULL DEFAULT '',
     heading TEXT NOT NULL,
     lead_text TEXT NOT NULL,
     banner_image VARCHAR(255) NOT NULL,
@@ -68,6 +75,17 @@ CREATE TABLE IF NOT EXISTS hero_settings (
     btn_primary_url VARCHAR(255) NOT NULL DEFAULT '',
     btn_secondary_text VARCHAR(80) DEFAULT NULL,
     btn_secondary_url VARCHAR(255) DEFAULT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS founder_settings (
+    id INT PRIMARY KEY DEFAULT 1,
+    social_facebook VARCHAR(255) DEFAULT NULL,
+    social_instagram VARCHAR(255) DEFAULT NULL,
+    social_linkedin VARCHAR(255) DEFAULT 'https://www.linkedin.com/in/digitalashishsharma/',
+    social_twitter VARCHAR(255) DEFAULT NULL,
+    social_youtube VARCHAR(255) DEFAULT NULL,
+    social_whatsapp VARCHAR(255) DEFAULT NULL,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 

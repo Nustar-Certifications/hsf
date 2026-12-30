@@ -21,7 +21,7 @@ try {
             $lastmod = date('Y-m-d', strtotime($post['created_at']));
         }
         $entry = [
-            'loc' => absolute_url(route('blog') . '?slug=' . rawurlencode($post['slug'])),
+            'loc' => absolute_url(blog_post_url($post['slug'])),
             'priority' => '0.7',
             'changefreq' => 'monthly',
             'lastmod' => $lastmod,

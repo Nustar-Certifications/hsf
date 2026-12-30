@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/auth.php';
+require_once ROOT_PATH . '/includes/remote_image.php';
 ensure_programs_table();
+$imageUrlValue = '';
 
 $id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $item = [
@@ -12,8 +14,6 @@ $item = [
     'status' => 'published',
     'sort_order' => 0,
 ];
-$icons = program_icons();
-
 if ($id) {
     $stmt = db()->prepare('SELECT * FROM programs WHERE id = ? AND deleted_at IS NULL');
     $stmt->execute([$id]);
@@ -31,18 +31,21 @@ if ($id) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $title = trim($_POST['title'] ?? '');
     $description = '';
-    $icon = trim($_POST['icon'] ?? 'education');
-    if (!isset($icons[$icon])) {
-        $icon = 'education';
-    }
-    $link_url = trim($_POST['link_url'] ?? '');
+    $icon = $item['icon'] ?? 'education';
+    $link_url = trim($item['link_url'] ?? '');
     $status = ($_POST['status'] ?? 'published') === 'draft' ? 'draft' : 'published';
     $sort_order = (int) ($_POST['sort_order'] ?? 0);
     $image = $item['image'] ?? '';
+    $imageUrlValue = trim(admin_post('image_url'));
+    $replacedImage = '';
     $error = '';
 
-    if ($title === '') {
+    if (!admin_csrf_valid()) {
+        $error = 'Your session expired. Please try again.';
+    } elseif ($title === '') {
         $error = 'Title is required.';
+    } elseif ($imageUrlValue !== '' && !empty($_FILES['image']['name'])) {
+        $error = 'Please either upload a photo or paste a link, not both.';
     } else {
         $uploadDir = ROOT_PATH . '/uploads/programs';
         if (!is_dir($uploadDir)) {
@@ -64,22 +67,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $image = url('uploads/programs/' . $fileName);
                 }
             }
-        } elseif (trim($_POST['image_url'] ?? '') !== '') {
-            $newUrl = trim($_POST['image_url']);
-            if ($newUrl !== $image) {
-                delete_local_upload($image);
-                $image = $newUrl;
+        } elseif ($imageUrlValue !== '') {
+            $imported = remote_image_save($imageUrlValue, 'programs', 'program');
+            if ($imported['error'] !== '') {
+                $error = $imported['error'];
+            } else {
+                $replacedImage = (string) $image;
+                $image = $imported['path'];
             }
         }
 
         if ($error === '' && $image === '') {
-            $error = 'Please upload a photo or paste an image URL.';
+            $error = 'Please upload a photo or paste a photo link.';
         }
 
         if ($error === '') {
             if ($id) {
                 $stmt = db()->prepare('UPDATE programs SET title=?, description=?, image=?, icon=?, link_url=?, status=?, sort_order=? WHERE id=?');
                 $stmt->execute([$title, $description, $image, $icon, $link_url !== '' ? $link_url : null, $status, $sort_order, $id]);
+                delete_local_upload($replacedImage);
                 flash('ok', 'Program updated.');
             } else {
                 $stmt = db()->prepare('INSERT INTO programs (title, description, image, icon, link_url, status, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)');
@@ -103,33 +109,24 @@ require_once __DIR__ . '/header.php';
 ?>
 
 <h1><?= $id ? 'Edit program' : 'Add program' ?></h1>
-<p class="lead"><?= $id ? 'Update the photo, title, icon or display order.' : 'Add a programme card with photo and title. The first 3 published items appear on the homepage; all of them show on the Programs page.' ?></p>
+<p class="lead"><?= $id ? 'Update the photo, title or display order.' : 'Add a programme card with photo and title. The first 3 published items appear on the homepage; all of them show on the Programs page.' ?></p>
 
 <form class="admin-form" method="post" enctype="multipart/form-data">
-    <label>Title
+    <?= admin_csrf_field() ?>
+    <p class="form-fields-note"><?= required_mark() ?> Required fields</p>
+    <label><span class="field-label">Title <?= required_mark() ?></span>
         <input type="text" name="title" required value="<?= e($item['title']) ?>" placeholder="Education for Every Child">
     </label>
-    <label><?= $id ? 'Replace photo' : 'Upload photo' ?>
+    <?php if (!$id): ?>
+        <p class="field-caption">Add a photo <?= required_mark() ?> — upload a file or paste a photo link.</p>
+    <?php endif; ?>
+    <label><span class="field-label"><?= $id ? 'Replace photo' : 'Upload photo' ?></span>
         <input type="file" name="image" accept="image/*">
     </label>
-    <label>Or paste photo URL
-        <input type="text" name="image_url" value="<?= e($item['image']) ?>" placeholder="https://...">
-    </label>
+    <?php require __DIR__ . '/partials/image-url-field.php'; ?>
     <?php if (!empty($item['image'])): ?>
         <p class="lead">Current photo:<br><img class="gallery-preview-thumb" src="<?= e($item['image']) ?>" alt=""></p>
     <?php endif; ?>
-    <div class="form-row">
-        <label>Icon
-            <select name="icon">
-                <?php foreach ($icons as $key => $label): ?>
-                    <option value="<?= e($key) ?>" <?= ($item['icon'] ?? '') === $key ? 'selected' : '' ?>><?= e($label) ?></option>
-                <?php endforeach; ?>
-            </select>
-        </label>
-        <label>Link (optional)
-            <input type="text" name="link_url" value="<?= e($item['link_url'] ?? '') ?>" placeholder="about.php or https://...">
-        </label>
-    </div>
     <div class="form-row">
         <label>Status
             <select name="status">

@@ -29,10 +29,68 @@ function unique_slug(string $title, ?int $ignoreId = null): string
     }
 }
 
+function ensure_posts_schema(): void
+{
+    static $ready = false;
+    if ($ready) {
+        return;
+    }
+    ensure_trash_schema();
+    if (db_table_exists('posts') && !db_has_column('posts', 'author')) {
+        db()->exec('ALTER TABLE posts ADD COLUMN author VARCHAR(120) DEFAULT NULL AFTER image');
+    }
+    $ready = true;
+    if (function_exists('ensure_posts_blog_schema')) {
+        ensure_posts_blog_schema();
+    }
+}
+
+function post_author(array $post): string
+{
+    $name = trim($post['author'] ?? '');
+    return $name !== '' ? $name : SITE_NAME;
+}
+
+function blog_post_url(string $slug): string
+{
+    $slug = trim($slug);
+    return url('blog/' . rawurlencode($slug));
+}
+
+function blog_meta_icon_svg(string $type): string
+{
+    $icons = [
+        'calendar' => '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+        'user' => '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    ];
+    $path = $icons[$type] ?? $icons['calendar'];
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $path . '</svg>';
+}
+
+function render_blog_meta(array $post): void
+{
+    $displayDate = post_published_datetime($post) ?? ($post['created_at'] ?? '');
+    $datetime = $displayDate !== '' ? date('c', strtotime($displayDate)) : '';
+    $author = post_author($post);
+    ?>
+    <p class="blog-meta">
+        <span class="blog-meta-item">
+            <span class="blog-meta-icon"><?= blog_meta_icon_svg('calendar') ?></span>
+            <time<?= $datetime !== '' ? ' datetime="' . e($datetime) . '"' : '' ?>><?= format_date($displayDate) ?></time>
+        </span>
+        <span class="blog-meta-sep" aria-hidden="true">·</span>
+        <span class="blog-meta-item">
+            <span class="blog-meta-icon"><?= blog_meta_icon_svg('user') ?></span>
+            <span class="blog-author"><?= e($author) ?></span>
+        </span>
+    </p>
+    <?php
+}
+
 function published_posts(int $limit = 0): array
 {
-    ensure_trash_schema();
-    $sql = "SELECT * FROM posts WHERE status = 'published' AND deleted_at IS NULL ORDER BY created_at DESC";
+    ensure_posts_schema();
+    $sql = "SELECT * FROM posts WHERE status = 'published' AND deleted_at IS NULL ORDER BY COALESCE(published_at, created_at) DESC";
     if ($limit > 0) {
         $sql .= ' LIMIT ' . (int) $limit;
     }
@@ -41,7 +99,7 @@ function published_posts(int $limit = 0): array
 
 function find_post_by_slug(string $slug): ?array
 {
-    ensure_trash_schema();
+    ensure_posts_schema();
     $stmt = db()->prepare("SELECT * FROM posts WHERE slug = ? AND status = 'published' AND deleted_at IS NULL");
     $stmt->execute([$slug]);
     $row = $stmt->fetch();
@@ -263,6 +321,24 @@ function db_has_column(string $table, string $column): bool
     return (int) $stmt->fetchColumn() > 0;
 }
 
+function remove_legacy_faq_tables(): void
+{
+    static $ready = false;
+    if ($ready) {
+        return;
+    }
+    try {
+        foreach (['faqs', 'faq_items', 'faq', 'home_faqs'] as $table) {
+            if (db_table_exists($table)) {
+                db()->exec("DROP TABLE `$table`");
+            }
+        }
+    } catch (Throwable $e) {
+        // Ignore if database is unavailable during setup.
+    }
+    $ready = true;
+}
+
 function ensure_trash_schema(): void
 {
     static $ready = false;
@@ -270,7 +346,7 @@ function ensure_trash_schema(): void
         return;
     }
 
-    foreach (['posts', 'testimonials', 'partners', 'gallery_images', 'contact_messages', 'member_applications', 'career_positions', 'career_applications', 'programs', 'team_members'] as $table) {
+    foreach (['posts', 'testimonials', 'partners', 'gallery_images', 'contact_messages', 'member_applications', 'career_positions', 'career_applications', 'programs', 'team_members', 'celebration_requests', 'donation_receipt_requests'] as $table) {
         if (!db_table_exists($table) || db_has_column($table, 'deleted_at')) {
             continue;
         }
@@ -318,11 +394,25 @@ function trashable_types(): array
             'ensure' => 'ensure_contact_messages_table',
             'image' => null,
         ],
+        'celebration' => [
+            'table' => 'celebration_requests',
+            'label' => 'Celebration request',
+            'plural' => 'Celebration requests',
+            'ensure' => 'ensure_celebration_requests_table',
+            'image' => null,
+        ],
         'member' => [
             'table' => 'member_applications',
             'label' => 'Member',
             'plural' => 'Members',
             'ensure' => 'ensure_member_applications_table',
+            'image' => null,
+        ],
+        'donation_receipt' => [
+            'table' => 'donation_receipt_requests',
+            'label' => 'Donation receipt request',
+            'plural' => 'Donation receipt requests',
+            'ensure' => 'ensure_donation_receipt_requests_table',
             'image' => null,
         ],
         'career' => [
@@ -366,7 +456,7 @@ function trash_item_title(string $type, array $row): string
     if ($type === 'post') {
         return $row['title'] ?? 'Untitled story';
     }
-    if ($type === 'testimonial' || $type === 'partner' || $type === 'message' || $type === 'member' || $type === 'career' || $type === 'team') {
+    if ($type === 'testimonial' || $type === 'partner' || $type === 'message' || $type === 'member' || $type === 'career' || $type === 'team' || $type === 'celebration' || $type === 'donation_receipt') {
         return $row['name'] ?? 'Untitled';
     }
     if ($type === 'career_position') {
@@ -400,6 +490,17 @@ function trash_item_preview(string $type, array $row): string
     if ($type === 'message') {
         $subject = ($row['subject'] ?? '') !== '' ? $row['subject'] : 'General query';
         return $subject . ' — ' . excerpt((string) ($row['message'] ?? ''), 70);
+    }
+    if ($type === 'celebration') {
+        $way = (string) ($row['celebration_way'] ?? '');
+        $occasion = (string) ($row['occasion'] ?? 'Celebration');
+        $date = (string) ($row['celebration_date'] ?? '');
+        $parts = array_filter([$way, $occasion, $date]);
+        return $parts ? implode(' — ', $parts) : 'Celebration request';
+    }
+    if ($type === 'donation_receipt') {
+        $parts = array_filter([(string) ($row['receipt_no'] ?? ''), '₹' . number_format((float) ($row['amount'] ?? 0), 2), (string) ($row['email'] ?? '')]);
+        return implode(' — ', $parts);
     }
     if ($type === 'member') {
         $occupation = (string) ($row['occupation'] ?? '');
@@ -475,6 +576,10 @@ function purge_from_trash(string $type, int $id): bool
     }
     if ($type === 'career') {
         delete_local_upload($row['resume_file'] ?? null);
+    }
+    if ($type === 'donation_receipt') {
+        delete_local_upload($row['receipt_pdf'] ?? null);
+        delete_local_upload($row['payment_proof'] ?? null);
     }
     $del = db()->prepare("DELETE FROM `$table` WHERE id = ?");
     $del->execute([$id]);
@@ -892,6 +997,12 @@ function published_programs(int $limit = 0): array
     return db()->query($sql)->fetchAll();
 }
 
+function published_programs_count(): int
+{
+    ensure_programs_table();
+    return (int) db()->query("SELECT COUNT(*) FROM programs WHERE status = 'published' AND deleted_at IS NULL")->fetchColumn();
+}
+
 function render_program_card(array $item, int $index): void
 {
     ?>
@@ -906,6 +1017,24 @@ function render_program_card(array $item, int $index): void
     <?php
 }
 
+function render_programs_more_card(): void
+{
+    ?>
+    <a class="program-card program-card-more" href="<?= url('programs.php') ?>" aria-label="View all programs">
+        <div class="program-more-stack">
+            <span class="program-more-layer" aria-hidden="true"></span>
+            <span class="program-more-layer" aria-hidden="true"></span>
+            <div class="program-more-layer program-more-layer-front">
+                <div class="program-more-front-copy">
+                    <h3>View all programs</h3>
+                    <p class="program-more-hint">Our All Socail Services</p>
+                </div>
+            </div>
+        </div>
+    </a>
+    <?php
+}
+
 function ensure_hero_table(): void
 {
     static $ready = false;
@@ -915,7 +1044,6 @@ function ensure_hero_table(): void
 
     db()->exec("CREATE TABLE IF NOT EXISTS hero_settings (
         id INT PRIMARY KEY DEFAULT 1,
-        pre_heading VARCHAR(200) NOT NULL DEFAULT '',
         heading TEXT NOT NULL,
         lead_text TEXT NOT NULL,
         banner_image VARCHAR(255) NOT NULL,
@@ -930,23 +1058,121 @@ function ensure_hero_table(): void
     $count = (int) db()->query('SELECT COUNT(*) FROM hero_settings')->fetchColumn();
     if ($count === 0) {
         $seed = db()->prepare('INSERT INTO hero_settings (
-            id, pre_heading, heading, lead_text, banner_image, banner_alt,
+            id, heading, lead_text, banner_image, banner_alt,
             btn_primary_text, btn_primary_url, btn_secondary_text, btn_secondary_url
-        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)');
         $seed->execute([
-            'Humara Shikshalya (Regd.)',
             'Education that lifts every child forward.',
             'We build classrooms, nurture confidence and open pathways of opportunity for children and families who deserve a fair start.',
             'https://images.unsplash.com/photo-1542810634-71277d95dcbb?auto=format&fit=crop&w=1800&q=80',
             'Children studying',
             'Support a child',
-            'contact.php',
+            'donation.php',
             'Our story',
             'about.php',
         ]);
     }
 
+    db()->prepare(
+        'UPDATE hero_settings SET btn_primary_url = ? WHERE id = 1 AND btn_primary_text = ? AND btn_primary_url IN (?, ?)'
+    )->execute(['donation.php', 'Support a child', 'contact.php', 'contact']);
+
     $ready = true;
+}
+
+function ensure_founder_settings_table(): void
+{
+    static $ready = false;
+    if ($ready) {
+        return;
+    }
+
+    db()->exec("CREATE TABLE IF NOT EXISTS founder_settings (
+        id INT PRIMARY KEY DEFAULT 1,
+        social_facebook VARCHAR(255) DEFAULT NULL,
+        social_instagram VARCHAR(255) DEFAULT NULL,
+        social_linkedin VARCHAR(255) DEFAULT NULL,
+        social_twitter VARCHAR(255) DEFAULT NULL,
+        social_youtube VARCHAR(255) DEFAULT NULL,
+        social_whatsapp VARCHAR(255) DEFAULT NULL,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB");
+
+    $founderLinkedIn = 'https://www.linkedin.com/in/digitalashishsharma/';
+    $count = (int) db()->query('SELECT COUNT(*) FROM founder_settings')->fetchColumn();
+    if ($count === 0) {
+        $stmt = db()->prepare('INSERT INTO founder_settings (id, social_linkedin) VALUES (1, ?)');
+        $stmt->execute([$founderLinkedIn]);
+    } else {
+        $orgLinkedIn = 'https://www.linkedin.com/in/humara-shikshalya/';
+        $backfill = db()->prepare(
+            'UPDATE founder_settings SET social_linkedin = ? WHERE id = 1 AND (social_linkedin IS NULL OR TRIM(social_linkedin) = "" OR social_linkedin = ?)'
+        );
+        $backfill->execute([$founderLinkedIn, $orgLinkedIn]);
+    }
+
+    $ready = true;
+}
+
+function founder_linkedin_url(): string
+{
+    return 'https://www.linkedin.com/in/digitalashishsharma/';
+}
+
+function founder_settings(): array
+{
+    ensure_founder_settings_table();
+    $row = db()->query('SELECT * FROM founder_settings WHERE id = 1')->fetch();
+    if (!$row) {
+        return ['id' => 1];
+    }
+
+    return $row;
+}
+
+function founder_personal_social_links(): array
+{
+    $allowed = ['facebook', 'instagram', 'linkedin'];
+    $settings = founder_settings();
+    if (trim((string) ($settings['social_linkedin'] ?? '')) === '') {
+        $settings['social_linkedin'] = founder_linkedin_url();
+    }
+
+    $links = array_values(array_filter(
+        team_member_social_links($settings),
+        static fn (array $link): bool => in_array($link['slug'], $allowed, true)
+    ));
+    if ($links !== []) {
+        return $links;
+    }
+
+    $fallback = array_values(array_filter(
+        social_channels(),
+        static fn (array $channel): bool => in_array($channel['slug'], $allowed, true)
+    ));
+    foreach ($fallback as &$channel) {
+        if ($channel['slug'] === 'linkedin') {
+            $channel['url'] = founder_linkedin_url();
+        }
+    }
+    unset($channel);
+
+    return $fallback;
+}
+
+function render_personal_social_icons(array $links, string $label, string $extraClass = ''): void
+{
+    if ($links === []) {
+        return;
+    }
+    $class = trim('team-socials ' . $extraClass);
+    echo '<div class="' . e($class) . '" aria-label="' . e($label) . '">';
+    foreach ($links as $social) {
+        echo '<a class="team-social ' . e($social['slug']) . '" href="' . e($social['url']) . '" target="_blank" rel="noopener noreferrer" aria-label="' . e($social['name']) . '" title="' . e($social['name']) . '">';
+        echo $social['icon'];
+        echo '</a>';
+    }
+    echo '</div>';
 }
 
 function hero_content(): array
@@ -955,13 +1181,12 @@ function hero_content(): array
     $row = db()->query('SELECT * FROM hero_settings WHERE id = 1')->fetch();
     if (!$row) {
         return [
-            'pre_heading' => 'Humara Shikshalya (Regd.)',
             'heading' => 'Education that lifts every child forward.',
             'lead_text' => 'We build classrooms, nurture confidence and open pathways of opportunity for children and families who deserve a fair start.',
             'banner_image' => 'https://images.unsplash.com/photo-1542810634-71277d95dcbb?auto=format&fit=crop&w=1800&q=80',
             'banner_alt' => 'Children studying',
             'btn_primary_text' => 'Support a child',
-            'btn_primary_url' => 'contact.php',
+            'btn_primary_url' => 'donation.php',
             'btn_secondary_text' => 'Our story',
             'btn_secondary_url' => 'about.php',
         ];
@@ -1027,6 +1252,128 @@ function ensure_contact_messages_table(): void
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         deleted_at DATETIME NULL DEFAULT NULL
     ) ENGINE=InnoDB");
+
+    ensure_trash_schema();
+    $ready = true;
+}
+
+function celebration_occasions(): array
+{
+    return [
+        'Birthday',
+        'Wedding Anniversary',
+        "Child's Birthday",
+        'Promotion Celebration',
+        'Other Special Occasion',
+    ];
+}
+
+function celebration_time_slots(): array
+{
+    return [
+        'Morning (10:00 AM – 12:00 PM)',
+        'Afternoon (12:00 PM – 3:00 PM)',
+        'Evening (3:00 PM – 5:00 PM)',
+        'Full day — HSF Birthday Experience (7:00 AM – 7:00 PM)',
+        'Flexible — we can discuss',
+    ];
+}
+
+function celebration_ways(): array
+{
+    return [
+        'visit' => 'Celebrate with our children',
+        'anywhere' => 'Celebrate from anywhere',
+        'experience' => 'The HSF Birthday Experience',
+    ];
+}
+
+function celebration_remote_options(): array
+{
+    return [
+        'Live Video Celebration',
+        'Video Message Celebration',
+        'Sponsored Birthday Celebration',
+    ];
+}
+
+function celebration_row_dates(array $row): array
+{
+    $dates = [];
+    $primary = (string) ($row['celebration_date'] ?? '');
+    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $primary)) {
+        $dates[$primary] = true;
+    }
+    $occasion = (string) ($row['occasion'] ?? '');
+    if (preg_match_all('/\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})\b/', $occasion, $matches, PREG_SET_ORDER)) {
+        foreach ($matches as $match) {
+            $dt = DateTime::createFromFormat('!j M Y', $match[1] . ' ' . $match[2] . ' ' . $match[3]);
+            if ($dt instanceof DateTime) {
+                $dates[$dt->format('Y-m-d')] = true;
+            }
+        }
+    }
+    return array_keys($dates);
+}
+
+function celebration_row_in_range(array $row, string $basis, string $start, string $end): bool
+{
+    if ($basis === 'received') {
+        $stamp = strtotime((string) ($row['created_at'] ?? ''));
+        if ($stamp === false) {
+            return false;
+        }
+        $day = date('Y-m-d', $stamp);
+        if ($start !== '' && $day < $start) {
+            return false;
+        }
+        if ($end !== '' && $day > $end) {
+            return false;
+        }
+        return true;
+    }
+
+    foreach (celebration_row_dates($row) as $day) {
+        if (($start === '' || $day >= $start) && ($end === '' || $day <= $end)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function ensure_celebration_requests_table(): void
+{
+    static $ready = false;
+    if ($ready) {
+        return;
+    }
+
+    db()->exec("CREATE TABLE IF NOT EXISTS celebration_requests (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(120) NOT NULL,
+        phone VARCHAR(30) NOT NULL,
+        whatsapp VARCHAR(30) DEFAULT NULL,
+        email VARCHAR(150) NOT NULL,
+        city VARCHAR(180) NOT NULL,
+        celebration_way VARCHAR(160) DEFAULT NULL,
+        remote_options VARCHAR(255) DEFAULT NULL,
+        occasion VARCHAR(500) NOT NULL,
+        celebration_date DATE NOT NULL,
+        preferred_time VARCHAR(80) NOT NULL,
+        message TEXT DEFAULT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        deleted_at DATETIME NULL DEFAULT NULL
+    ) ENGINE=InnoDB");
+
+    if (db_table_exists('celebration_requests')) {
+        db()->exec('ALTER TABLE celebration_requests MODIFY occasion VARCHAR(500) NOT NULL');
+        if (!db_has_column('celebration_requests', 'celebration_way')) {
+            db()->exec('ALTER TABLE celebration_requests ADD COLUMN celebration_way VARCHAR(160) DEFAULT NULL AFTER city');
+        }
+        if (!db_has_column('celebration_requests', 'remote_options')) {
+            db()->exec('ALTER TABLE celebration_requests ADD COLUMN remote_options VARCHAR(255) DEFAULT NULL AFTER celebration_way');
+        }
+    }
 
     ensure_trash_schema();
     $ready = true;
@@ -1156,6 +1503,7 @@ function ensure_career_applications_table(): void
         name VARCHAR(120) NOT NULL,
         phone VARCHAR(30) NOT NULL,
         email VARCHAR(150) NOT NULL,
+        location VARCHAR(180) NOT NULL,
         job_profile VARCHAR(80) NOT NULL,
         job_title VARCHAR(120) DEFAULT NULL,
         resume_file VARCHAR(255) DEFAULT NULL,
@@ -1165,6 +1513,12 @@ function ensure_career_applications_table(): void
 
     if (db_table_exists('career_applications') && !db_has_column('career_applications', 'job_title')) {
         db()->exec('ALTER TABLE career_applications ADD COLUMN job_title VARCHAR(120) DEFAULT NULL AFTER job_profile');
+    }
+    if (db_table_exists('career_applications') && !db_has_column('career_applications', 'resume_text')) {
+        db()->exec('ALTER TABLE career_applications ADD COLUMN resume_text MEDIUMTEXT DEFAULT NULL AFTER resume_file');
+    }
+    if (db_table_exists('career_applications') && !db_has_column('career_applications', 'location')) {
+        db()->exec("ALTER TABLE career_applications ADD COLUMN location VARCHAR(180) NOT NULL DEFAULT '' AFTER email");
     }
 
     ensure_trash_schema();
@@ -1183,7 +1537,7 @@ function store_career_resume(array $file): array
     $name = (string) ($file['name'] ?? '');
     $error = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
     if ($name === '' || $error === UPLOAD_ERR_NO_FILE) {
-        return [null, ['Please upload your resume.']];
+        return [null, []];
     }
     if ($error !== UPLOAD_ERR_OK) {
         return [null, ['Your resume could not be uploaded. Please try again.']];
@@ -1212,18 +1566,19 @@ function notify_career_application(array $data): bool
         'Name' => $data['name'],
         'Mobile' => $data['phone'],
         'Email' => $data['email'],
+        'Location' => $data['location'] ?? '',
         'Position' => $jobLabel,
     ];
 
-    $html = '<div style="font-family:Outfit,Arial,sans-serif;background:#f5f8fc;padding:24px">';
-    $html .= '<div style="max-width:640px;margin:0 auto;background:#fff;border-radius:18px;overflow:hidden;border:1px solid #e6edf4">';
-    $html .= '<div style="background:#003d73;color:#fff;padding:20px 24px"><strong>' . e(SITE_NAME) . '</strong><br><span style="opacity:.85">New career application</span></div>';
+    $html = '<div style="font-family:Outfit,Arial,sans-serif;background:#f3f7fb;padding:24px">';
+    $html .= '<div style="max-width:640px;margin:0 auto;background:#fff;border-radius:18px;overflow:hidden;border:1px solid #dce4ec">';
+    $html .= '<div style="background:#0e4a7a;color:#fff;padding:20px 24px"><strong>' . e(SITE_NAME) . '</strong><br><span style="opacity:.85">New career application</span></div>';
     $html .= '<div style="padding:24px">';
     foreach ($rows as $label => $value) {
-        $html .= '<p style="margin:0 0 10px"><strong style="color:#5d6b7c">' . e($label) . ':</strong> ' . e((string) $value) . '</p>';
+        $html .= '<p style="margin:0 0 10px"><strong style="color:#4e5560">' . e($label) . ':</strong> ' . e((string) $value) . '</p>';
     }
     if (!empty($data['resume_file'])) {
-        $html .= '<p style="margin:16px 0 0"><strong style="color:#5d6b7c">Resume:</strong> <a href="' . e($data['resume_file']) . '">Download resume</a></p>';
+        $html .= '<p style="margin:16px 0 0"><strong style="color:#4e5560">Resume:</strong> <a href="' . e($data['resume_file']) . '">Download resume</a></p>';
     }
     $html .= '</div></div></div>';
 
@@ -1239,6 +1594,8 @@ function member_occupations(): array
         'Home Maker',
         'School Student',
         'College Student',
+        'Social Worker',
+        'Businessman',
         'Other',
     ];
 }
@@ -1246,6 +1603,7 @@ function member_occupations(): array
 function member_help_options(): array
 {
     return [
+        'Want to do internship',
         'Volunteer for Events and Campaigns',
         'Provide Educational Support (Teaching/Training)',
         'Assist in Fundraising and Donations',
@@ -1379,163 +1737,28 @@ function notify_member_application(array $data): bool
         'How they wish to help' => $data['help_with'],
     ];
 
-    $html = '<div style="font-family:Outfit,Arial,sans-serif;background:#f5f8fc;padding:24px">';
-    $html .= '<div style="max-width:640px;margin:0 auto;background:#fff;border-radius:18px;overflow:hidden;border:1px solid #e6edf4">';
-    $html .= '<div style="background:#003d73;color:#fff;padding:20px 24px"><strong>' . e(SITE_NAME) . '</strong><br><span style="opacity:.85">New membership application</span></div>';
+    $html = '<div style="font-family:Outfit,Arial,sans-serif;background:#f3f7fb;padding:24px">';
+    $html .= '<div style="max-width:640px;margin:0 auto;background:#fff;border-radius:18px;overflow:hidden;border:1px solid #dce4ec">';
+    $html .= '<div style="background:#0e4a7a;color:#fff;padding:20px 24px"><strong>' . e(SITE_NAME) . '</strong><br><span style="opacity:.85">New membership application</span></div>';
     $html .= '<div style="padding:24px">';
     foreach ($rows as $label => $value) {
-        $html .= '<p style="margin:0 0 10px"><strong style="color:#5d6b7c">' . e($label) . ':</strong> ' . e((string) $value) . '</p>';
+        $html .= '<p style="margin:0 0 10px"><strong style="color:#4e5560">' . e($label) . ':</strong> ' . e((string) $value) . '</p>';
     }
     $files = member_aadhar_files($data['aadhar_files'] ?? null);
     if ($files) {
-        $html .= '<p style="margin:16px 0 6px"><strong style="color:#5d6b7c">Aadhar uploads:</strong></p><ul>';
+        $html .= '<p style="margin:16px 0 6px"><strong style="color:#4e5560">Aadhar uploads:</strong></p><ul>';
         foreach ($files as $index => $fileUrl) {
             $html .= '<li><a href="' . e($fileUrl) . '">Aadhar file ' . ($index + 1) . '</a></li>';
         }
         $html .= '</ul>';
     }
-    $html .= '<p style="margin:18px 0 0;color:#5d6b7c;font-size:13px">This application is also saved in the admin dashboard.</p>';
+    $html .= '<p style="margin:18px 0 0;color:#4e5560;font-size:13px">This application is also saved in the admin dashboard.</p>';
     $html .= '</div></div></div>';
 
     return send_site_mail(SITE_EMAIL, $mailSubject, $html, $data['email']);
 }
 
-function send_site_mail(string $to, string $subject, string $html, string $replyTo = ''): bool
-{
-    $fromEmail = (defined('SMTP_USER') && SMTP_USER) ? SMTP_USER : SITE_EMAIL;
-    $fromName = SITE_NAME;
-    $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
-
-    if (defined('SMTP_HOST') && SMTP_HOST !== '' && defined('SMTP_USER') && SMTP_USER !== '' && defined('SMTP_PASS') && SMTP_PASS !== '') {
-        if (smtp_send($to, $encodedSubject, $html, $fromEmail, $fromName, $replyTo)) {
-            return true;
-        }
-    }
-
-    $headers = [
-        'MIME-Version: 1.0',
-        'Content-Type: text/html; charset=UTF-8',
-        'From: ' . sprintf('"%s" <%s>', addcslashes($fromName, '"\\'), $fromEmail),
-        'X-Mailer: PHP/' . PHP_VERSION,
-    ];
-    if ($replyTo !== '' && filter_var($replyTo, FILTER_VALIDATE_EMAIL)) {
-        $headers[] = 'Reply-To: ' . $replyTo;
-    }
-
-    $prev = error_reporting(0);
-    $sent = @mail($to, $encodedSubject, $html, implode("\r\n", $headers));
-    error_reporting($prev);
-    return (bool) $sent;
-}
-
-function smtp_send(string $to, string $subject, string $html, string $fromEmail, string $fromName, string $replyTo = ''): bool
-{
-    $host = SMTP_HOST;
-    $port = (int) SMTP_PORT;
-    $secure = strtolower((string) SMTP_SECURE);
-    $timeout = 20;
-    $remote = ($secure === 'ssl' ? 'ssl://' : 'tcp://') . $host . ':' . $port;
-
-    $fp = @stream_socket_client($remote, $errno, $errstr, $timeout, STREAM_CLIENT_CONNECT);
-    if (!$fp) {
-        return false;
-    }
-    stream_set_timeout($fp, $timeout);
-
-    $ok = false;
-    $expect = static function ($fp, $codes) use (&$ok): string {
-        $response = '';
-        while (($line = fgets($fp, 1024)) !== false) {
-            $response .= $line;
-            if (isset($line[3]) && $line[3] === ' ') {
-                break;
-            }
-        }
-        $code = (int) substr($response, 0, 3);
-        $ok = in_array($code, (array) $codes, true);
-        return $response;
-    };
-    $cmd = static function ($fp, $line, $codes) use ($expect, &$ok): bool {
-        fwrite($fp, $line . "\r\n");
-        $expect($fp, $codes);
-        return $ok;
-    };
-
-    $expect($fp, [220]);
-    if (!$ok) {
-        fclose($fp);
-        return false;
-    }
-
-    $ehloHost = $_SERVER['SERVER_NAME'] ?? 'localhost';
-    if (!$cmd($fp, 'EHLO ' . $ehloHost, [250])) {
-        fclose($fp);
-        return false;
-    }
-
-    if ($secure === 'tls') {
-        if (!$cmd($fp, 'STARTTLS', [220])) {
-            fclose($fp);
-            return false;
-        }
-        if (!@stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
-            fclose($fp);
-            return false;
-        }
-        if (!$cmd($fp, 'EHLO ' . $ehloHost, [250])) {
-            fclose($fp);
-            return false;
-        }
-    }
-
-    if (!$cmd($fp, 'AUTH LOGIN', [334])) {
-        fclose($fp);
-        return false;
-    }
-    if (!$cmd($fp, base64_encode(SMTP_USER), [334])) {
-        fclose($fp);
-        return false;
-    }
-    if (!$cmd($fp, base64_encode(SMTP_PASS), [235])) {
-        fclose($fp);
-        return false;
-    }
-    if (!$cmd($fp, 'MAIL FROM:<' . $fromEmail . '>', [250])) {
-        fclose($fp);
-        return false;
-    }
-    if (!$cmd($fp, 'RCPT TO:<' . $to . '>', [250, 251])) {
-        fclose($fp);
-        return false;
-    }
-    if (!$cmd($fp, 'DATA', [354])) {
-        fclose($fp);
-        return false;
-    }
-
-    $headers = [
-        'Date: ' . date('r'),
-        'From: "' . addcslashes($fromName, '"\\') . '" <' . $fromEmail . '>',
-        'To: <' . $to . '>',
-        'Subject: ' . $subject,
-        'MIME-Version: 1.0',
-        'Content-Type: text/html; charset=UTF-8',
-        'Content-Transfer-Encoding: base64',
-    ];
-    if ($replyTo !== '' && filter_var($replyTo, FILTER_VALIDATE_EMAIL)) {
-        $headers[] = 'Reply-To: ' . $replyTo;
-    }
-
-    $payload = implode("\r\n", $headers) . "\r\n\r\n" . trim(chunk_split(base64_encode($html))) . "\r\n.";
-    if (!$cmd($fp, $payload, [250])) {
-        fclose($fp);
-        return false;
-    }
-
-    $cmd($fp, 'QUIT', [221]);
-    fclose($fp);
-    return true;
-}
+require_once __DIR__ . '/mailer.php';
 
 function notify_contact_message(array $data): bool
 {
@@ -1549,19 +1772,226 @@ function notify_contact_message(array $data): bool
         'Subject' => $subjectLine,
     ];
 
-    $html = '<div style="font-family:Outfit,Arial,sans-serif;background:#f5f8fc;padding:24px">';
-    $html .= '<div style="max-width:640px;margin:0 auto;background:#fff;border-radius:18px;overflow:hidden;border:1px solid #e6edf4">';
-    $html .= '<div style="background:#003d73;color:#fff;padding:20px 24px"><strong>' . e(SITE_NAME) . '</strong><br><span style="opacity:.85">New contact form message</span></div>';
+    $html = '<div style="font-family:Outfit,Arial,sans-serif;background:#f3f7fb;padding:24px">';
+    $html .= '<div style="max-width:640px;margin:0 auto;background:#fff;border-radius:18px;overflow:hidden;border:1px solid #dce4ec">';
+    $html .= '<div style="background:#0e4a7a;color:#fff;padding:20px 24px"><strong>' . e(SITE_NAME) . '</strong><br><span style="opacity:.85">New contact form message</span></div>';
     $html .= '<div style="padding:24px">';
     foreach ($rows as $label => $value) {
-        $html .= '<p style="margin:0 0 10px"><strong style="color:#5d6b7c">' . e($label) . ':</strong> ' . e($value) . '</p>';
+        $html .= '<p style="margin:0 0 10px"><strong style="color:#4e5560">' . e($label) . ':</strong> ' . e($value) . '</p>';
     }
-    $html .= '<p style="margin:16px 0 6px"><strong style="color:#5d6b7c">Message:</strong></p>';
-    $html .= '<div style="background:#f5f8fc;border-radius:12px;padding:14px;white-space:pre-wrap">' . nl2br(e($data['message']), false) . '</div>';
-    $html .= '<p style="margin:18px 0 0;color:#5d6b7c;font-size:13px">This enquiry is also saved in the admin dashboard.</p>';
+    $html .= '<p style="margin:16px 0 6px"><strong style="color:#4e5560">Message:</strong></p>';
+    $html .= '<div style="background:#f3f7fb;border-radius:12px;padding:14px;white-space:pre-wrap">' . nl2br(e($data['message']), false) . '</div>';
+    $html .= '<p style="margin:18px 0 0;color:#4e5560;font-size:13px">This enquiry is also saved in the admin dashboard.</p>';
     $html .= '</div></div></div>';
 
     return send_site_mail(SITE_EMAIL, $mailSubject, $html, $data['email']);
+}
+
+function notify_celebration_request(array $data): bool
+{
+    $mailSubject = '[' . SITE_NAME . '] Celebration request — ' . $data['occasion'];
+
+    $rows = [
+        'Name' => $data['name'],
+        'Mobile' => $data['phone'],
+        'WhatsApp' => $data['whatsapp'] !== '' ? $data['whatsapp'] : $data['phone'],
+        'Email' => $data['email'],
+        'City' => $data['city'],
+        'Celebration way' => ($data['celebration_way'] ?? '') !== '' ? $data['celebration_way'] : '—',
+        'From anywhere options' => ($data['remote_options'] ?? '') !== '' ? $data['remote_options'] : '—',
+        'Occasion' => $data['occasion'],
+        'Date' => $data['celebration_date'],
+        'Preferred time' => $data['preferred_time'],
+    ];
+
+    $html = '<div style="font-family:Outfit,Arial,sans-serif;background:#f3f7fb;padding:24px">';
+    $html .= '<div style="max-width:640px;margin:0 auto;background:#fff;border-radius:18px;overflow:hidden;border:1px solid #dce4ec">';
+    $html .= '<div style="background:#0e4a7a;color:#fff;padding:20px 24px"><strong>' . e(SITE_NAME) . '</strong><br><span style="opacity:.85">Celebrate with NGO kids</span></div>';
+    $html .= '<div style="padding:24px">';
+    foreach ($rows as $label => $value) {
+        $html .= '<p style="margin:0 0 10px"><strong style="color:#4e5560">' . e($label) . ':</strong> ' . e($value) . '</p>';
+    }
+    $html .= '<p style="margin:16px 0 6px"><strong style="color:#4e5560">Special requirements / message:</strong></p>';
+    $note = $data['message'] !== '' ? $data['message'] : '—';
+    $html .= '<div style="background:#f3f7fb;border-radius:12px;padding:14px;white-space:pre-wrap">' . nl2br(e($note), false) . '</div>';
+    $html .= '<p style="margin:18px 0 0;color:#4e5560;font-size:13px">This request is also saved in the admin dashboard.</p>';
+    $html .= '</div></div></div>';
+
+    return send_site_mail(SITE_EMAIL, $mailSubject, $html, $data['email']);
+}
+
+function donation_payment_modes(): array
+{
+    return [
+        'upi' => 'UPI',
+        'neft' => 'NEFT',
+        'imps' => 'IMPS',
+        'rtgs' => 'RTGS',
+        'cheque' => 'Cheque / DD',
+        'cash' => 'Cash',
+        'other' => 'Other',
+    ];
+}
+
+require_once __DIR__ . '/donation_receipts.php';
+
+function ensure_donation_receipt_requests_table(): void
+{
+    static $ready = false;
+    if ($ready) {
+        return;
+    }
+
+    db()->exec("CREATE TABLE IF NOT EXISTS donation_receipt_requests (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(120) NOT NULL,
+        phone VARCHAR(30) NOT NULL,
+        email VARCHAR(150) NOT NULL,
+        pan VARCHAR(10) DEFAULT NULL,
+        address TEXT NOT NULL,
+        amount DECIMAL(12,2) NOT NULL,
+        donation_date DATE NOT NULL,
+        payment_mode VARCHAR(40) NOT NULL,
+        transaction_ref VARCHAR(120) NOT NULL,
+        message TEXT DEFAULT NULL,
+        payment_proof VARCHAR(255) DEFAULT NULL,
+        receipt_pdf VARCHAR(255) DEFAULT NULL,
+        receipt_status ENUM('pending','issued','sent') NOT NULL DEFAULT 'pending',
+        receipt_sent_at DATETIME DEFAULT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        deleted_at DATETIME NULL DEFAULT NULL
+    ) ENGINE=InnoDB");
+
+    $existing = db()->query('SHOW COLUMNS FROM donation_receipt_requests')->fetchAll(PDO::FETCH_COLUMN);
+    $columns = [
+        'gst' => 'VARCHAR(15) DEFAULT NULL AFTER pan',
+        'purpose' => 'VARCHAR(120) DEFAULT NULL AFTER transaction_ref',
+        'receipt_no' => 'VARCHAR(30) DEFAULT NULL AFTER payment_proof, ADD UNIQUE KEY uniq_receipt_no (receipt_no)',
+        'receipt_date' => 'DATE DEFAULT NULL AFTER receipt_no',
+    ];
+    foreach ($columns as $column => $definition) {
+        if (!in_array($column, $existing, true)) {
+            db()->exec("ALTER TABLE donation_receipt_requests ADD COLUMN `$column` $definition");
+        }
+    }
+
+    ensure_trash_schema();
+    $ready = true;
+}
+
+function store_donation_receipt_pdf(array $file): array
+{
+    $maxBytes = 10 * 1024 * 1024;
+    $dir = ROOT_PATH . '/uploads/donations/receipts';
+    if (!is_dir($dir)) {
+        mkdir($dir, 0775, true);
+    }
+
+    $name = (string) ($file['name'] ?? '');
+    $error = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($name === '' || $error === UPLOAD_ERR_NO_FILE) {
+        return [null, ['Please choose a receipt PDF to upload.']];
+    }
+    if ($error !== UPLOAD_ERR_OK) {
+        return [null, ['Receipt file could not be uploaded. Please try again.']];
+    }
+    $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+    $size = (int) ($file['size'] ?? 0);
+    if ($ext !== 'pdf' || $size > $maxBytes) {
+        return [null, ['Receipt must be a PDF under 10 MB.']];
+    }
+    $fileName = 'receipt-' . time() . '-' . bin2hex(random_bytes(4)) . '.pdf';
+    $dest = $dir . '/' . $fileName;
+    if (!move_uploaded_file((string) ($file['tmp_name'] ?? ''), $dest)) {
+        return [null, ['Could not save receipt PDF. Please try again.']];
+    }
+
+    return [url('uploads/donations/receipts/' . $fileName), []];
+}
+
+function donation_receipt_local_path(?string $publicUrl): ?string
+{
+    if (!$publicUrl) {
+        return null;
+    }
+
+    $candidates = [
+        rtrim(url('uploads/'), '/') . '/',
+        '/hsf/uploads/',
+        '/uploads/',
+    ];
+    $matched = false;
+    foreach ($candidates as $prefix) {
+        if (strpos($publicUrl, $prefix) === 0) {
+            $matched = true;
+            break;
+        }
+    }
+    if (!$matched) {
+        return null;
+    }
+
+    $pathPart = $publicUrl;
+    if (preg_match('#^/hsf(/|$)#', $pathPart)) {
+        $pathPart = substr($pathPart, strlen('/hsf')) ?: '/';
+    }
+    $path = ROOT_PATH . '/' . ltrim($pathPart, '/');
+    return is_file($path) ? $path : null;
+}
+
+function notify_donation_receipt_request(array $data): bool
+{
+    $amount = '₹' . number_format((float) $data['amount'], 2);
+    $mailSubject = '[' . SITE_NAME . '] Donation receipt request — ' . $amount;
+
+    $orDash = static fn($value): string => (string) $value !== '' ? (string) $value : '—';
+    $rows = [
+        'Donor Name' => $data['name'],
+        'PAN Number' => $orDash($data['pan'] ?? ''),
+        'GST Number' => $orDash($data['gst'] ?? ''),
+        'Address' => $data['address'],
+        'Mobile Number' => $data['phone'],
+        'Email ID' => $orDash($data['email'] ?? ''),
+        'Donation Amount' => $amount,
+        'Payment Mode' => $data['payment_mode_label'],
+        'Transaction ID / UTR' => $orDash($data['transaction_ref'] ?? ''),
+        'Transaction Date' => $data['donation_date'],
+        'Donation Purpose' => $orDash($data['purpose'] ?? ''),
+    ];
+
+    $html = '<div style="font-family:Outfit,Arial,sans-serif;background:#f3f7fb;padding:24px">';
+    $html .= '<div style="max-width:640px;margin:0 auto;background:#fff;border-radius:18px;overflow:hidden;border:1px solid #dce4ec">';
+    $html .= '<div style="background:#0e4a7a;color:#fff;padding:20px 24px"><strong>' . e(SITE_NAME) . '</strong><br><span style="opacity:.85">80G donation receipt request</span></div>';
+    $html .= '<div style="padding:24px">';
+    foreach ($rows as $label => $value) {
+        $html .= '<p style="margin:0 0 10px"><strong style="color:#4e5560">' . e($label) . ':</strong> ' . nl2br(e($value), false) . '</p>';
+    }
+    if (($data['message'] ?? '') !== '') {
+        $html .= '<p style="margin:16px 0 6px"><strong style="color:#4e5560">Note:</strong></p>';
+        $html .= '<div style="background:#f3f7fb;border-radius:12px;padding:14px;white-space:pre-wrap">' . nl2br(e($data['message']), false) . '</div>';
+    }
+    $html .= '<p style="margin:18px 0 0;color:#4e5560;font-size:13px">Open the admin dashboard to generate the 80G receipt as a PDF or image and email it to the donor.</p>';
+    $html .= '</div></div></div>';
+
+    return send_site_mail(SITE_EMAIL, $mailSubject, $html, $data['email']);
+}
+
+function send_donation_receipt_to_donor(array $donor, string $pdfPath): bool
+{
+    $subject = 'Your donation receipt — ' . SITE_NAME;
+    $amount = '₹' . number_format((float) $donor['amount'], 2);
+    $html = '<div style="font-family:Outfit,Arial,sans-serif;background:#f3f7fb;padding:24px">';
+    $html .= '<div style="max-width:640px;margin:0 auto;background:#fff;border-radius:18px;overflow:hidden;border:1px solid #dce4ec">';
+    $html .= '<div style="background:#0e4a7a;color:#fff;padding:20px 24px"><strong>' . e(SITE_NAME) . '</strong><br><span style="opacity:.85">Thank you for your support</span></div>';
+    $html .= '<div style="padding:24px">';
+    $html .= '<p style="margin:0 0 12px">Dear ' . e($donor['name']) . ',</p>';
+    $html .= '<p style="margin:0 0 12px">Thank you for your generous donation of <strong>' . e($amount) . '</strong>. Please find your donation receipt attached to this email.</p>';
+    $html .= '<p style="margin:0 0 12px;color:#4e5560">If you have any questions about your 80G certificate, reply to this email or call us at ' . e(SITE_PHONE_DISPLAY) . '.</p>';
+    $html .= '<p style="margin:18px 0 0">With gratitude,<br><strong>' . e(SITE_NAME) . '</strong></p>';
+    $html .= '</div></div></div>';
+
+    $fileName = donation_receipt_filename($donor) . '.pdf';
+    return send_site_mail($donor['email'], $subject, $html, SITE_EMAIL, $pdfPath, $fileName);
 }
 
 function flash(string $key, ?string $message = null)
@@ -1648,11 +2078,7 @@ function site_shapes(string $tone = 'light', string $layout = ''): void
     ?>
     <div class="<?= $class ?>" aria-hidden="true">
         <span class="ss-ring ss-ring-a"></span>
-        <span class="ss-ring ss-ring-b"></span>
         <span class="ss-blob ss-blob-a"></span>
-        <span class="ss-blob ss-blob-b"></span>
-        <span class="ss-arc"></span>
-        <span class="ss-dots"></span>
     </div>
     <?php
 }
