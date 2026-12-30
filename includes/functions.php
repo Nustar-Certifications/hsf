@@ -273,6 +273,53 @@ function gallery_images(int $limit = 0): array
     return $rows;
 }
 
+/**
+ * Pixel size of an image stored on this site, as the browser will show it.
+ * Returns null for external links or unreadable files.
+ *
+ * @return array{0: int, 1: int}|null
+ */
+function local_image_size(?string $src): ?array
+{
+    $src = trim((string) $src);
+    if ($src === '' || preg_match('#^(?:[a-z][a-z0-9+.-]*:|//)#i', $src)) {
+        return null;
+    }
+    $path = ltrim(rawurldecode((string) parse_url($src, PHP_URL_PATH)), '/');
+    $base = trim(BASE_URL, '/');
+    if ($base !== '' && str_starts_with($path, $base . '/')) {
+        $path = substr($path, strlen($base) + 1);
+    } elseif (str_starts_with($path, 'hsf/')) {
+        $path = substr($path, 4);
+    }
+    if (!preg_match('#^(?:uploads|assets/img)/.+\.(?:jpe?g|png|webp|gif)$#i', $path) || strpos($path, '..') !== false || strpos($path, "\0") !== false) {
+        return null;
+    }
+    $file = ROOT_PATH . '/' . $path;
+    if (!is_file($file)) {
+        return null;
+    }
+    $info = @getimagesize($file);
+    if (!$info || $info[0] < 1 || $info[1] < 1) {
+        return null;
+    }
+    $width = (int) $info[0];
+    $height = (int) $info[1];
+    if ($info[2] === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+        $exif = @exif_read_data($file);
+        $orientation = (int) ($exif['Orientation'] ?? 1);
+        if ($orientation >= 5 && $orientation <= 8) {
+            [$width, $height] = [$height, $width];
+        }
+    }
+    return [$width, $height];
+}
+
+function image_size_attrs(?array $size): string
+{
+    return $size ? ' width="' . (int) $size[0] . '" height="' . (int) $size[1] . '"' : '';
+}
+
 function delete_local_upload(?string $url): void
 {
     if (!$url) {
@@ -1008,7 +1055,8 @@ function render_program_card(array $item, int $index): void
     ?>
     <article class="program-card">
         <div class="program-media">
-            <img src="<?= e($item['image']) ?>" alt="<?= e($item['title']) ?>" loading="lazy">
+            <img class="program-media-bg" src="<?= e($item['image']) ?>" alt="" aria-hidden="true" loading="lazy">
+            <img src="<?= e($item['image']) ?>" alt="<?= e($item['title']) ?>"<?= image_size_attrs(local_image_size($item['image'])) ?> loading="lazy">
         </div>
         <div class="program-body">
             <h3><?= e($item['title']) ?></h3>

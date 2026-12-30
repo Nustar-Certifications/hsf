@@ -275,6 +275,97 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // Gallery: fill each row edge to edge while every photo keeps its own shape.
+    document.querySelectorAll('[data-gallery-layout]').forEach((grid) => {
+        const items = Array.from(grid.querySelectorAll('.gallery-item'));
+        if (!items.length) return;
+        const clampRatio = (r) => Math.min(3.5, Math.max(0.5, r));
+        const ratios = items.map((item) => parseFloat(item.style.getPropertyValue('--ratio')) || 1.5);
+        let lastWidth = 0;
+        let frame = 0;
+
+        const layout = () => {
+            frame = 0;
+            const style = getComputedStyle(grid);
+            const width = grid.getBoundingClientRect().width;
+            const target = parseFloat(style.getPropertyValue('--gallery-row'));
+            if (!width || !target) return;
+            const gap = parseFloat(style.columnGap) || 0;
+            lastWidth = width;
+            grid.classList.add('is-laid-out');
+
+            const rowHeight = (sum, count) => (width - gap * (count - 1)) / sum;
+            const isPhone = width < 560;
+            let start = 0;
+            while (start < items.length) {
+                let end = start;
+                let sum = 0;
+                let height = 0;
+                if (isPhone) {
+                    // Phones: a wide photo fills the row; square and tall photos pair up.
+                    end = start + 1;
+                    sum = ratios[start];
+                    if (sum < 1.2 && end < items.length && ratios[end] < 1.2) {
+                        sum += ratios[end];
+                        end += 1;
+                    }
+                    height = Math.min(rowHeight(sum, end - start), width * 1.1);
+                } else {
+                    while (end < items.length) {
+                        sum += ratios[end];
+                        end += 1;
+                        height = rowHeight(sum, end - start);
+                        if (height <= target) {
+                            // Stop one photo early when that lands closer to the target height.
+                            if (end - start > 1) {
+                                const prevSum = sum - ratios[end - 1];
+                                const prevHeight = rowHeight(prevSum, end - start - 1);
+                                if (prevHeight <= target * 1.6 && prevHeight / target < target / height) {
+                                    end -= 1;
+                                    sum = prevSum;
+                                    height = prevHeight;
+                                }
+                            }
+                            break;
+                        }
+                    }
+                    if (end === items.length && height > target * 1.35) height = target;
+                    height = Math.min(height, target * 1.8);
+                }
+                for (let i = start; i < end; i += 1) {
+                    // Round down so sub-pixel sums never push the last photo to a new row.
+                    items[i].style.width = Math.floor(ratios[i] * height * 100) / 100 + 'px';
+                }
+                start = end;
+            }
+        };
+        const schedule = () => {
+            if (!frame) frame = requestAnimationFrame(layout);
+        };
+
+        items.forEach((item, i) => {
+            const img = item.querySelector('img');
+            if (!img) return;
+            const measure = () => {
+                if (!img.naturalWidth || !img.naturalHeight) return;
+                ratios[i] = clampRatio(img.naturalWidth / img.naturalHeight);
+                item.style.setProperty('--ratio', ratios[i].toFixed(4));
+                schedule();
+            };
+            img.addEventListener('load', measure);
+            if (img.complete) measure();
+        });
+
+        if ('ResizeObserver' in window) {
+            new ResizeObserver(() => {
+                if (Math.abs(grid.getBoundingClientRect().width - lastWidth) > 0.5) schedule();
+            }).observe(grid);
+        } else {
+            window.addEventListener('resize', schedule);
+        }
+        layout();
+    });
+
     const lightbox = document.getElementById('lightbox');
     const lightboxImg = lightbox?.querySelector('img');
     document.querySelectorAll('[data-lightbox]').forEach((link) => {

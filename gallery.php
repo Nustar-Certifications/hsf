@@ -20,10 +20,11 @@ $images = gallery_images();
         <?php if (!$images): ?>
             <p class="muted-note">Photos will appear here soon.</p>
         <?php else: ?>
-        <div class="gallery-grid">
+        <div class="gallery-grid" data-gallery-layout>
             <?php foreach ($images as $item): ?>
-                <a class="gallery-item" href="<?= e($item['src']) ?>" data-lightbox>
-                    <img src="<?= e($item['src']) ?>" alt="<?= e(image_alt_for_page('gallery', $item['alt'] ?: 'Gallery photo')) ?>">
+                <?php $size = local_image_size($item['src']); ?>
+                <a class="gallery-item" href="<?= e($item['src']) ?>" data-lightbox<?php if ($size): ?> style="--ratio: <?= number_format(max(0.5, min(3.5, $size[0] / $size[1])), 4, '.', '') ?>"<?php endif; ?>>
+                    <img src="<?= e($item['src']) ?>" alt="<?= e(image_alt_for_page('gallery', $item['alt'] ?: 'Gallery photo')) ?>"<?= image_size_attrs($size) ?>>
                 </a>
             <?php endforeach; ?>
         </div>

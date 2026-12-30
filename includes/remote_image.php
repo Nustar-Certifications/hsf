@@ -297,7 +297,80 @@ function remote_image_download(string $url, string $ua = REMOTE_IMAGE_UA_BROWSER
     if (!$img || min($img['width'], $img['height']) < $minSide) {
         return null;
     }
+    $img['source'] = $res['url'];
     return $img;
+}
+
+/** Meta CDN transform string, e.g. "c288.0.864.864a_dst-jpg_e35_s640x640". */
+function remote_image_meta_transform(string $url): string
+{
+    $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+    if (!remote_image_host_is($host, ['fbcdn.net', 'cdninstagram.com'])) {
+        return '';
+    }
+    parse_str((string) parse_url($url, PHP_URL_QUERY), $q);
+    $parts = [];
+    foreach (['stp', 'cstp', 'ctp'] as $key) {
+        if (isset($q[$key]) && is_string($q[$key])) {
+            $parts[] = $q[$key];
+        }
+    }
+    return implode('_', $parts);
+}
+
+/** True when Instagram/Facebook cut this copy of the photo (often to a square). */
+function remote_image_is_cropped(string $url): bool
+{
+    return (bool) preg_match('/(?:^|_)c\d+(?:\.\d+){3}[a-z]?(?:_|$)/i', remote_image_meta_transform($url));
+}
+
+/** Find uncropped copies of the same Meta photo elsewhere in the page, best size first. */
+function remote_image_uncropped_variants(string $url, string $html): array
+{
+    $file = basename((string) parse_url($url, PHP_URL_PATH));
+    if (!preg_match('/^[A-Za-z0-9_.-]{8,}$/', $file) || strpos($html, $file) === false) {
+        return [];
+    }
+    $pattern = '#https:(?:\\\\*/){2}[a-z0-9.-]+(?:(?:\\\\*/)+[A-Za-z0-9_.-]+)*(?:\\\\*/)+' . preg_quote($file, '#') . '\?((?:[^"\'\s<>\\\\,]|\\\\+u00[0-9a-fA-F]{2})+)#';
+    if (!preg_match_all($pattern, $html, $m)) {
+        return [];
+    }
+    $found = [];
+    foreach (array_unique($m[0]) as $raw) {
+        $candidate = preg_replace_callback('/\\\\+u00([0-9a-fA-F]{2})/', static function ($x) {
+            return chr(hexdec($x[1]));
+        }, $raw);
+        $candidate = html_entity_decode(str_replace('\\', '', $candidate), ENT_QUOTES, 'UTF-8');
+        $u = remote_image_parse_url($candidate);
+        if (!$u || !remote_image_host_is($u['host'], ['fbcdn.net', 'cdninstagram.com']) || remote_image_is_cropped($u['url'])) {
+            continue;
+        }
+        $transform = remote_image_meta_transform($u['url']);
+        if (preg_match('/(?:^|_)[sp](\d+)x(\d+)(?:_|$)/', $transform, $s)) {
+            $size = max((int) $s[1], (int) $s[2]);
+            if ($size < 480) {
+                continue;
+            }
+        } else {
+            $size = 1200; // Original upload: used when no copy near 1080px exists.
+        }
+        $found[$u['url']] = abs($size - 1080);
+    }
+    asort($found);
+    return array_slice(array_keys($found), 0, 2);
+}
+
+/** Download a Meta preview image, preferring the full uncropped photo when the page has one. */
+function remote_image_download_full(string $url, string $html, string $ua, int $minSide = 100): ?array
+{
+    if (remote_image_is_cropped($url)) {
+        foreach (remote_image_uncropped_variants($url, $html) as $variant) {
+            if ($img = remote_image_download($variant, $ua, $minSide)) {
+                return $img;
+            }
+        }
+    }
+    return remote_image_download($url, $ua, $minSide);
 }
 
 function remote_image_attrs(string $tag): array
@@ -427,9 +500,14 @@ function remote_image_from_instagram(array $u): array
 
     $base = 'https://www.instagram.com/p/' . $code . '/';
 
+    // Instagram's link previews are often cut to a square, so a cropped copy is only the last resort.
+    $cropped = null;
     $img = remote_image_download($base . 'media/?size=l', REMOTE_IMAGE_UA_FACEBOOK, 100);
     if ($img) {
-        return $img;
+        if (!remote_image_is_cropped($img['source'])) {
+            return $img;
+        }
+        $cropped = $img;
     }
 
     $res = remote_image_fetch($base, REMOTE_IMAGE_UA_FACEBOOK);
@@ -437,8 +515,12 @@ function remote_image_from_instagram(array $u): array
         $meta = remote_image_meta($res['body']);
         if (remote_image_instagram_code((string) parse_url($meta['og:url'] ?? $res['url'], PHP_URL_PATH)) !== '') {
             foreach (remote_image_meta_candidates($meta, $res['url']) as $candidate) {
-                if (strpos($candidate, 'rsrc.php') === false && ($img = remote_image_download($candidate, REMOTE_IMAGE_UA_FACEBOOK, 100))) {
-                    return $img;
+                if (strpos($candidate, 'rsrc.php') === false && ($img = remote_image_download_full($candidate, $res['body'], REMOTE_IMAGE_UA_FACEBOOK, 100))) {
+                    if (!remote_image_is_cropped($img['source'])) {
+                        return $img;
+                    }
+                    $cropped = $cropped ?: $img;
+                    break;
                 }
             }
         }
@@ -449,14 +531,24 @@ function remote_image_from_instagram(array $u): array
         foreach ($tags[0] as $tag) {
             $a = remote_image_attrs($tag);
             if (strpos($a['class'] ?? '', 'EmbeddedMediaImage') !== false && !empty($a['src'])) {
-                if ($img = remote_image_download($a['src'], REMOTE_IMAGE_UA_BROWSER, 100)) {
-                    return $img;
+                // Prefer a web-sized copy; the embed's main src can be several thousand pixels wide.
+                $choices = array_merge(remote_image_uncropped_variants($a['src'], $res['body']), [$a['src']]);
+                foreach (array_unique($choices) as $choice) {
+                    if ($img = remote_image_download($choice, REMOTE_IMAGE_UA_BROWSER, 100)) {
+                        if (!remote_image_is_cropped($img['source'])) {
+                            return $img;
+                        }
+                        $cropped = $cropped ?: $img;
+                    }
                 }
                 break;
             }
         }
     }
 
+    if ($cropped) {
+        return $cropped;
+    }
     return remote_image_fail('Could not get the photo from this Instagram link. Make sure the post is public. ' . REMOTE_IMAGE_FALLBACK_HINT);
 }
 
@@ -500,6 +592,7 @@ function remote_image_from_facebook(array $u): array
         : [[$www, REMOTE_IMAGE_UA_FACEBOOK], [$www, REMOTE_IMAGE_UA_PREVIEW]];
 
     $canonical = $www;
+    $cropped = null;
     foreach ($attempts as [$page, $ua]) {
         $res = remote_image_fetch($page, $ua);
         if ($res['error'] !== '') {
@@ -520,8 +613,12 @@ function remote_image_from_facebook(array $u): array
             if (remote_image_is_meta_placeholder($candidate, $isPhoto)) {
                 continue;
             }
-            if ($img = remote_image_download($candidate, $ua, 100)) {
-                return $img;
+            if ($img = remote_image_download_full($candidate, $res['body'], $ua, 100)) {
+                if (!remote_image_is_cropped($img['source'])) {
+                    return $img;
+                }
+                $cropped = $cropped ?: $img;
+                break;
             }
         }
     }
@@ -533,14 +630,17 @@ function remote_image_from_facebook(array $u): array
             $src = remote_image_attrs($tag)['src'] ?? '';
             $host = strtolower((string) parse_url($src, PHP_URL_HOST));
             if (remote_image_host_is($host, ['fbcdn.net']) && !remote_image_is_meta_placeholder($src, false)) {
-                if ($img = remote_image_download($src, REMOTE_IMAGE_UA_BROWSER, 150)) {
-                    return $img;
+                if ($img = remote_image_download_full($src, $res['body'], REMOTE_IMAGE_UA_BROWSER, 150)) {
+                    return remote_image_is_cropped($img['source']) && $cropped ? $cropped : $img;
                 }
                 break;
             }
         }
     }
 
+    if ($cropped) {
+        return $cropped;
+    }
     return remote_image_fail('Could not get the photo from this Facebook link. Make sure the post is public and has a photo. ' . REMOTE_IMAGE_FALLBACK_HINT);
 }
 
