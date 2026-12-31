@@ -94,7 +94,7 @@ function admin_inbox_matches_query(array $row, string $q, array $fields): bool
     };
     foreach ($fields as $field) {
         $value = trim((string) ($row[$field] ?? ''));
-        if ($value !== '' && $contains($value, $needle)) {
+        if ($value !== '' && $contains($value, $q)) {
             return true;
         }
     }

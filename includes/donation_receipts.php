@@ -180,3 +180,180 @@ function donation_receipt_token(): string
     }
     return $_SESSION['donation_receipt_token'];
 }
+
+function donation_receipt_parse_filters(): array
+{
+    require_once __DIR__ . '/admin_exports.php';
+    $filters = admin_inbox_parse_filters();
+    $filters['basis'] = (($_GET['basis'] ?? '') === 'created') ? 'created' : 'transaction';
+    return $filters;
+}
+
+function donation_receipt_row_day(array $row, string $basis): ?string
+{
+    if ($basis === 'created') {
+        require_once __DIR__ . '/admin_exports.php';
+        return admin_row_received_day($row);
+    }
+    $day = (string) ($row['donation_date'] ?? '');
+    return donation_receipt_valid_date($day) ? $day : null;
+}
+
+function donation_receipt_row_in_range(array $row, string $basis, string $rangeStart, string $rangeEnd): bool
+{
+    $day = donation_receipt_row_day($row, $basis);
+    if ($day === null) {
+        return false;
+    }
+    if ($rangeStart !== '' && $day < $rangeStart) {
+        return false;
+    }
+    if ($rangeEnd !== '' && $day > $rangeEnd) {
+        return false;
+    }
+    return true;
+}
+
+function donation_receipt_fetch(?array $filters = null): array
+{
+    require_once __DIR__ . '/admin_exports.php';
+    ensure_donation_receipt_requests_table();
+
+    $filters = $filters ?? donation_receipt_parse_filters();
+    if (!empty($filters['rangeInvalid'])) {
+        return [];
+    }
+
+    $rows = db()->query('SELECT * FROM donation_receipt_requests WHERE deleted_at IS NULL ORDER BY created_at DESC')->fetchAll();
+    $basis = (string) ($filters['basis'] ?? 'transaction');
+    $rangeStart = (string) ($filters['rangeStart'] ?? '');
+    $rangeEnd = (string) ($filters['rangeEnd'] ?? '');
+    $q = (string) ($filters['q'] ?? '');
+
+    if ($rangeStart !== '' || $rangeEnd !== '') {
+        $rows = array_values(array_filter($rows, static function (array $row) use ($basis, $rangeStart, $rangeEnd): bool {
+            return donation_receipt_row_in_range($row, $basis, $rangeStart, $rangeEnd);
+        }));
+    }
+    if ($q !== '') {
+        $searchFields = ['name', 'phone', 'email', 'pan', 'gst', 'receipt_no', 'transaction_ref', 'address', 'purpose'];
+        $rows = array_values(array_filter($rows, static function (array $row) use ($q, $searchFields): bool {
+            return admin_inbox_matches_query($row, $q, $searchFields);
+        }));
+    }
+
+    return $rows;
+}
+
+function donation_receipt_status_label(array $row): string
+{
+    $status = (string) ($row['receipt_status'] ?? 'pending');
+    if ($status === 'sent') {
+        return 'Emailed';
+    }
+    if ($status === 'issued') {
+        return 'PDF ready';
+    }
+    return 'Pending';
+}
+
+function donation_receipt_export_definition(): array
+{
+    $modes = donation_payment_modes();
+    return [
+        'headers' => [
+            'Receipt No.',
+            'Receipt Date',
+            'Donor Name',
+            'Mobile Number',
+            'Email',
+            'PAN',
+            'GST',
+            'Address',
+            'Amount',
+            'Payment Mode',
+            'Transaction ID / UTR',
+            'Transaction Date',
+            'Purpose',
+            'Status',
+            'Created',
+        ],
+        'map' => static function (array $row) use ($modes): array {
+            $orDash = static fn($value): string => trim((string) $value) !== '' ? (string) $value : 'N/A';
+            return [
+                $orDash($row['receipt_no'] ?? ''),
+                !empty($row['receipt_date']) ? format_date((string) $row['receipt_date']) : '—',
+                (string) $row['name'],
+                (string) $row['phone'],
+                $orDash($row['email'] ?? ''),
+                $orDash($row['pan'] ?? ''),
+                $orDash($row['gst'] ?? ''),
+                (string) $row['address'],
+                number_format((float) $row['amount'], 2, '.', ''),
+                (string) ($modes[$row['payment_mode']] ?? $row['payment_mode']),
+                $orDash($row['transaction_ref'] ?? ''),
+                format_date((string) $row['donation_date']),
+                $orDash($row['purpose'] ?? ''),
+                donation_receipt_status_label($row),
+                format_date((string) $row['created_at']),
+            ];
+        },
+    ];
+}
+
+function donation_receipt_export_rows(array $filters): array
+{
+    $definition = donation_receipt_export_definition();
+    $rows = [];
+    $map = $definition['map'];
+    foreach (donation_receipt_fetch($filters) as $item) {
+        $rows[] = $map($item);
+    }
+    return [$definition['headers'], $rows];
+}
+
+function donation_receipt_export_query_string(array $filters): string
+{
+    $params = [];
+    foreach (['q', 'month', 'from', 'to'] as $key) {
+        $value = trim((string) ($filters[$key] ?? ''));
+        if ($value !== '') {
+            $params[$key] = $value;
+        }
+    }
+    if (($filters['basis'] ?? 'transaction') === 'created') {
+        $params['basis'] = 'created';
+    }
+    return http_build_query($params);
+}
+
+function donation_receipt_filter_total(array $rows): float
+{
+    $total = 0.0;
+    foreach ($rows as $row) {
+        $total += (float) ($row['amount'] ?? 0);
+    }
+    return $total;
+}
+
+function donation_receipt_saved_pdfs(array $rows): array
+{
+    $files = [];
+    $used = [];
+    foreach ($rows as $row) {
+        $path = donation_receipt_local_path($row['receipt_pdf'] ?? null);
+        if (!$path) {
+            continue;
+        }
+        $name = donation_receipt_filename($row) . '.pdf';
+        $base = $name;
+        $n = 2;
+        while (isset($used[$name])) {
+            $name = preg_replace('/\.pdf$/', '', $base) . '-' . $n . '.pdf';
+            $n++;
+        }
+        $used[$name] = true;
+        $files[] = ['path' => $path, 'name' => $name];
+    }
+    return $files;
+}

@@ -29,10 +29,10 @@
             var originalText = button.textContent;
             button.textContent = 'Preparing…';
 
-            Promise.all([
-                loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js'),
-                loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js'),
-            ])
+            loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js')
+                .then(function () {
+                    return loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js');
+                })
                 .then(function () {
                     return fetch(fullUrl, { credentials: 'same-origin' });
                 })
@@ -50,7 +50,7 @@
                     doc.text(title, 40, 36);
                     doc.setFontSize(10);
                     doc.setTextColor(93, 107, 124);
-                    doc.text('Humara Shikshalya · ' + new Date().toLocaleString(), 40, 52);
+                    doc.text('Humara Shikshalya - ' + new Date().toLocaleString(), 40, 52);
                     doc.setTextColor(34, 33, 33);
 
                     doc.autoTable({
@@ -66,7 +66,8 @@
                     var slug = type.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
                     doc.save(slug + '-' + new Date().toISOString().slice(0, 10) + '.pdf');
                 })
-                .catch(function () {
+                .catch(function (err) {
+                    console.error(err);
                     alert('Could not create PDF. Please try Excel or CSV download.');
                 })
                 .finally(function () {

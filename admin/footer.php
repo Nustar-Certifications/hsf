@@ -2,7 +2,7 @@
 <?php if (!empty($adminInboxScript)): ?>
 <script>
 window.HSF_ADMIN = {
-    exportBase: <?= json_encode(url('admin/export.php')) ?>
+    exportBase: <?= json_encode($adminExportBase ?? url('admin/export.php')) ?>
 };
 </script>
 <script src="<?= url('assets/js/admin-inbox.js') ?>?v=<?= @filemtime(__DIR__ . '/../assets/js/admin-inbox.js') ?: time() ?>"></script>
