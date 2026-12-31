@@ -533,6 +533,7 @@ document.addEventListener('DOMContentLoaded', () => {
         track.addEventListener('dragstart', (e) => e.preventDefault());
         track.addEventListener('pointerdown', (e) => {
             if (e.pointerType === 'touch' || e.button !== 0) return;
+            if (e.target.closest('.testimonial-card.has-more')) return;
             syncExternal();
             dragging = true;
             glide = null;
@@ -569,42 +570,68 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const testimonialsSection = document.querySelector('.testimonials');
     if (testimonialsSection) {
-        let morePointer = null;
-        const moreMoved = (event) => {
-            if (!morePointer) return false;
-            const dx = event.clientX - morePointer.x;
-            const dy = event.clientY - morePointer.y;
-            return (dx * dx) + (dy * dy) > 64;
+        const setTestimonialExpanded = (card, expanded) => {
+            const body = card.querySelector('.testimonial-body.has-more');
+            const moreBtn = body?.querySelector('.testimonial-more');
+            const excerpt = body?.querySelector('.testimonial-excerpt');
+            const full = body?.querySelector('.testimonial-full');
+            if (!moreBtn || !excerpt || !full) return;
+            moreBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+            moreBtn.textContent = expanded ? 'Read less' : 'Read more';
+            excerpt.hidden = expanded;
+            full.hidden = !expanded;
         };
         const toggleTestimonialMore = (card) => {
-            const moreBtn = card.querySelector(':scope > .testimonial-body .testimonial-more');
-            const excerpt = card.querySelector(':scope > .testimonial-body .testimonial-excerpt');
-            const full = card.querySelector(':scope > .testimonial-body .testimonial-full');
-            if (!moreBtn || !excerpt || !full) return;
+            if (!card?.classList.contains('has-more')) return;
+            const body = card.querySelector('.testimonial-body.has-more');
+            const moreBtn = body?.querySelector('.testimonial-more');
+            if (!moreBtn) return;
             const expanded = moreBtn.getAttribute('aria-expanded') === 'true';
-            moreBtn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
-            moreBtn.textContent = expanded ? 'Read more' : 'Read less';
-            excerpt.hidden = !expanded;
-            full.hidden = expanded;
+            const next = !expanded;
+            const testimonialId = card.dataset.testimonialId;
+            const cards = testimonialId
+                ? testimonialsSection.querySelectorAll(`.testimonial-card.has-more[data-testimonial-id="${testimonialId}"]`)
+                : [card];
+            cards.forEach((item) => setTestimonialExpanded(item, next));
+        };
+
+        let expandTap = null;
+        const clearExpandTap = () => { expandTap = null; };
+        const markExpandTapMoved = (event) => {
+            if (!expandTap || event.pointerId !== expandTap.pointerId || expandTap.cancelled) return;
+            const dx = event.clientX - expandTap.x;
+            const dy = event.clientY - expandTap.y;
+            if ((dx * dx) + (dy * dy) > 144) expandTap.cancelled = true;
         };
 
         testimonialsSection.addEventListener('pointerdown', (event) => {
-            const card = event.target.closest('.testimonial-card.has-more');
-            if (!card || !testimonialsSection.contains(card)) {
-                morePointer = null;
+            if (event.button !== 0 && event.pointerType === 'mouse') {
+                clearExpandTap();
                 return;
             }
-            morePointer = { x: event.clientX, y: event.clientY, moved: false };
+            const card = event.target.closest('.testimonial-card.has-more');
+            if (!card || !testimonialsSection.contains(card)) {
+                clearExpandTap();
+                return;
+            }
+            expandTap = {
+                pointerId: event.pointerId,
+                x: event.clientX,
+                y: event.clientY,
+                card,
+                cancelled: false,
+            };
         });
-        testimonialsSection.addEventListener('pointermove', (event) => {
-            if (!morePointer || morePointer.moved) return;
-            if (moreMoved(event)) morePointer.moved = true;
-        });
+
+        testimonialsSection.addEventListener('pointermove', markExpandTapMoved);
+        testimonialsSection.addEventListener('pointercancel', clearExpandTap);
+
         testimonialsSection.addEventListener('click', (event) => {
             const card = event.target.closest('.testimonial-card.has-more');
-            const skipped = !card || !testimonialsSection.contains(card) || morePointer?.moved;
-            morePointer = null;
-            if (skipped) return;
+            if (!card || !testimonialsSection.contains(card)) return;
+            const tap = expandTap;
+            clearExpandTap();
+            if (!tap || tap.cancelled || tap.card !== card) return;
             event.preventDefault();
             toggleTestimonialMore(card);
         });

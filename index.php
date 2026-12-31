@@ -120,7 +120,7 @@ $partners = published_partners();
                 <div class="testimonial-track" id="testimonialTrack">
                     <?php foreach ($testimonials as $item): ?>
                     <?php $quotePreview = testimonial_quote_preview((string) ($item['quote'] ?? '')); ?>
-                    <article class="testimonial-card<?= $quotePreview['needs_more'] ? ' has-more' : '' ?>">
+                    <article class="testimonial-card<?= $quotePreview['needs_more'] ? ' has-more' : '' ?>" data-testimonial-id="<?= (int) $item['id'] ?>">
                         <div class="person">
                             <?php if (!empty($item['image'])): ?>
                                 <img src="<?= e($item['image']) ?>" alt="<?= e($item['name']) ?>">
