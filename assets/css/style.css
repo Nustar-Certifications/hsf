@@ -721,6 +721,9 @@ body.nav-open .nav-toggle span:nth-child(3) {
     pointer-events: none;
     z-index: 0;
 }
+.testimonial-card.has-more {
+    cursor: pointer;
+}
 .testimonial-card:hover {
     transform: translateY(-3px);
     box-shadow: var(--shadow-hover);

@@ -567,20 +567,48 @@ document.addEventListener('DOMContentLoaded', () => {
     const testimonialSlider = document.querySelector('.testimonial-slider.is-slider');
     if (testimonialSlider) bindCardSlider(testimonialSlider, '.testimonial-card');
 
-    document.querySelector('.testimonials')?.addEventListener('click', (event) => {
-        const moreBtn = event.target.closest('.testimonial-more');
-        if (!moreBtn) return;
-        event.preventDefault();
-        const body = moreBtn.closest('.testimonial-body');
-        const excerpt = body?.querySelector('.testimonial-excerpt');
-        const full = body?.querySelector('.testimonial-full');
-        if (!body || !excerpt || !full) return;
-        const expanded = moreBtn.getAttribute('aria-expanded') === 'true';
-        moreBtn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
-        moreBtn.textContent = expanded ? 'Read more' : 'Read less';
-        excerpt.hidden = !expanded;
-        full.hidden = expanded;
-    });
+    const testimonialsSection = document.querySelector('.testimonials');
+    if (testimonialsSection) {
+        let morePointer = null;
+        const moreMoved = (event) => {
+            if (!morePointer) return false;
+            const dx = event.clientX - morePointer.x;
+            const dy = event.clientY - morePointer.y;
+            return (dx * dx) + (dy * dy) > 64;
+        };
+        const toggleTestimonialMore = (card) => {
+            const moreBtn = card.querySelector(':scope > .testimonial-body .testimonial-more');
+            const excerpt = card.querySelector(':scope > .testimonial-body .testimonial-excerpt');
+            const full = card.querySelector(':scope > .testimonial-body .testimonial-full');
+            if (!moreBtn || !excerpt || !full) return;
+            const expanded = moreBtn.getAttribute('aria-expanded') === 'true';
+            moreBtn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+            moreBtn.textContent = expanded ? 'Read more' : 'Read less';
+            excerpt.hidden = !expanded;
+            full.hidden = expanded;
+        };
+
+        testimonialsSection.addEventListener('pointerdown', (event) => {
+            const card = event.target.closest('.testimonial-card.has-more');
+            if (!card || !testimonialsSection.contains(card)) {
+                morePointer = null;
+                return;
+            }
+            morePointer = { x: event.clientX, y: event.clientY, moved: false };
+        });
+        testimonialsSection.addEventListener('pointermove', (event) => {
+            if (!morePointer || morePointer.moved) return;
+            if (moreMoved(event)) morePointer.moved = true;
+        });
+        testimonialsSection.addEventListener('click', (event) => {
+            const card = event.target.closest('.testimonial-card.has-more');
+            const skipped = !card || !testimonialsSection.contains(card) || morePointer?.moved;
+            morePointer = null;
+            if (skipped) return;
+            event.preventDefault();
+            toggleTestimonialMore(card);
+        });
+    }
 
     const occupationSelect = document.getElementById('occupationSelect');
     const occupationOtherWrap = document.getElementById('occupationOtherWrap');

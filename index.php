@@ -119,7 +119,8 @@ $partners = published_partners();
             <div class="testimonial-viewport">
                 <div class="testimonial-track" id="testimonialTrack">
                     <?php foreach ($testimonials as $item): ?>
-                    <article class="testimonial-card">
+                    <?php $quotePreview = testimonial_quote_preview((string) ($item['quote'] ?? '')); ?>
+                    <article class="testimonial-card<?= $quotePreview['needs_more'] ? ' has-more' : '' ?>">
                         <div class="person">
                             <?php if (!empty($item['image'])): ?>
                                 <img src="<?= e($item['image']) ?>" alt="<?= e($item['name']) ?>">
@@ -131,7 +132,6 @@ $partners = published_partners();
                                 <span><?= e($item['role']) ?></span>
                             </div>
                         </div>
-                        <?php $quotePreview = testimonial_quote_preview((string) ($item['quote'] ?? '')); ?>
                         <div class="testimonial-body rich-text<?= $quotePreview['needs_more'] ? ' has-more' : '' ?>">
                             <?php if ($quotePreview['needs_more']): ?>
                                 <div class="testimonial-excerpt"><p><?= e($quotePreview['excerpt']) ?></p></div>
