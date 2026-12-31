@@ -4792,7 +4792,7 @@ body.member-success-open { overflow: hidden; }
     --progress: 0;
     position: fixed;
     right: max(16px, env(safe-area-inset-right, 0px));
-    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    bottom: max(16px, env(safe-area-inset-bottom, 0px));
     z-index: 70;
     width: 56px;
     height: 56px;
@@ -5314,7 +5314,7 @@ body.member-success-open { overflow: hidden; }
     .whatsapp-float { width: 50px; height: 50px; }
     .whatsapp-float svg { width: 24px; height: 24px; }
     .whatsapp-float-label { display: none; }
-    .back-to-top { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); width: 50px; height: 50px; }
+    .back-to-top { bottom: max(16px, env(safe-area-inset-bottom, 0px)); width: 50px; height: 50px; }
     .mvv-value-list { grid-template-columns: 1fr 1fr; }
     .mvv-card, .mvv-values { padding: 24px 20px 22px; }
     .mvv-watermark { font-size: 52px; }
@@ -5524,7 +5524,7 @@ body.member-success-open { overflow: hidden; }
     .gallery-grid { gap: 8px; }
     .whatsapp-float,
     .back-to-top { width: 46px; height: 46px; }
-    .back-to-top { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
+    .back-to-top { bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
     .program-more-stack { min-height: 200px; }
     .contact-form, .admin-form { padding: 16px 14px; }
 }
