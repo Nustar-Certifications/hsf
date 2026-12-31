@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $error = '';
 
     foreach ($socialFields as $field => $label) {
-        $url = trim($_POST[$field] ?? '');
+        $url = normalize_social_url((string) ($_POST[$field] ?? ''));
         if ($url !== '' && !filter_var($url, FILTER_VALIDATE_URL)) {
             $error = 'Please enter a valid ' . $label . ' URL, or leave it blank.';
             break;
@@ -171,7 +171,7 @@ require_once __DIR__ . '/header.php';
     <div class="form-row">
         <?php foreach ($socialFields as $field => $label): ?>
             <label><?= e($label) ?>
-                <input type="url" name="<?= e($field) ?>" value="<?= e($item[$field] ?? '') ?>" placeholder="https://...">
+                <input type="text" inputmode="url" name="<?= e($field) ?>" value="<?= e($item[$field] ?? '') ?>" placeholder="https://...">
             </label>
         <?php endforeach; ?>
     </div>

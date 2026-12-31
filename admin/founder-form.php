@@ -10,7 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $error = '';
 
     foreach ($socialFields as $field => $label) {
-        $url = trim($_POST[$field] ?? '');
+        $url = normalize_social_url((string) ($_POST[$field] ?? ''));
         if ($url !== '' && !filter_var($url, FILTER_VALIDATE_URL)) {
             $error = $label . ' must be a valid URL (https://...).';
             break;
@@ -46,13 +46,13 @@ require_once __DIR__ . '/header.php';
 ?>
 
 <h1>Founder social links</h1>
-<p class="lead">Personal profiles shown next to <strong>Ashish Sharma</strong> on the About page (Founder’s desk). Leave blank to hide an icon.</p>
+<p class="lead">Personal profiles shown next to <strong>Ashish Sharma</strong> on the About page (Founder’s desk). Paste a full link such as <code>https://x.com/username</code>. Leave blank to hide an icon.</p>
 
 <form class="admin-form" method="post">
     <div class="form-row">
         <?php foreach ($socialFields as $field => $label): ?>
             <label><?= e($label) ?>
-                <input type="url" name="<?= e($field) ?>" value="<?= e($founder[$field] ?? '') ?>" placeholder="https://...">
+                <input type="text" inputmode="url" name="<?= e($field) ?>" value="<?= e($founder[$field] ?? '') ?>" placeholder="<?= $field === 'social_twitter' ? 'https://x.com/username' : 'https://...' ?>">
             </label>
         <?php endforeach; ?>
     </div>

@@ -873,6 +873,23 @@ function ensure_team_members_table(): void
     $ready = true;
 }
 
+function normalize_social_url(string $url): string
+{
+    $url = trim($url);
+    if ($url === '') {
+        return '';
+    }
+
+    $url = preg_replace('/\s+/', '', $url) ?? $url;
+    if (str_starts_with($url, '//')) {
+        $url = 'https:' . $url;
+    } elseif (!preg_match('#^https?://#i', $url)) {
+        $url = 'https://' . ltrim($url, '/');
+    }
+
+    return $url;
+}
+
 function team_social_fields(): array
 {
     return [
@@ -897,7 +914,7 @@ function team_profile_social_fields(): array
     ];
 }
 
-function team_member_social_links(array $member): array
+function team_member_social_links(array $member, ?array $fields = null): array
 {
     $icon = static function (string $path): string {
         return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="' . $path . '"/></svg>';
@@ -942,7 +959,7 @@ function team_member_social_links(array $member): array
     ];
 
     $links = [];
-    foreach (array_keys(team_profile_social_fields()) as $field) {
+    foreach (array_keys($fields ?? team_profile_social_fields()) as $field) {
         $url = trim((string) ($member[$field] ?? ''));
         if ($url === '' || empty($map[$field])) {
             continue;
@@ -1284,20 +1301,17 @@ function founder_settings(): array
 
 function founder_personal_social_links(): array
 {
-    $allowed = ['facebook', 'instagram', 'linkedin'];
     $settings = founder_settings();
     if (trim((string) ($settings['social_linkedin'] ?? '')) === '') {
         $settings['social_linkedin'] = founder_linkedin_url();
     }
 
-    $links = array_values(array_filter(
-        team_member_social_links($settings),
-        static fn (array $link): bool => in_array($link['slug'], $allowed, true)
-    ));
+    $links = team_member_social_links($settings, team_social_fields());
     if ($links !== []) {
         return $links;
     }
 
+    $allowed = ['facebook', 'instagram', 'linkedin'];
     $fallback = array_values(array_filter(
         social_channels(),
         static fn (array $channel): bool => in_array($channel['slug'], $allowed, true)
