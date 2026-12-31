@@ -4721,7 +4721,7 @@ body.member-success-open { overflow: hidden; }
 
 .whatsapp-float {
     position: fixed;
-    right: max(16px, env(safe-area-inset-right, 0px));
+    left: max(16px, env(safe-area-inset-left, 0px));
     bottom: max(16px, env(safe-area-inset-bottom, 0px));
     z-index: 71;
     width: 56px;
@@ -4759,7 +4759,7 @@ body.member-success-open { overflow: hidden; }
 }
 .whatsapp-float-label {
     position: absolute;
-    right: calc(100% + 12px);
+    left: calc(100% + 12px);
     top: 50%;
     transform: translateY(-50%);
     white-space: nowrap;
