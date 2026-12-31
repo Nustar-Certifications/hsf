@@ -739,6 +739,23 @@ body.nav-open .nav-toggle span:nth-child(3) {
     color: var(--muted);
     font-size: 16px;
 }
+.testimonial-more {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--blue);
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+    text-underline-offset: 3px;
+}
+.testimonial-more:hover,
+.testimonial-more:focus-visible {
+    color: var(--blue-deep);
+    text-decoration: underline;
+}
 .person { display: flex; align-items: center; gap: 12px; }
 .person img,
 .person-avatar {
@@ -1112,22 +1129,75 @@ body.nav-open .nav-toggle span:nth-child(3) {
 
 .celebrate-kids {
     background: var(--paper);
-    padding: clamp(28px, 6vw, 72px) 0;
+    padding: clamp(28px, 6vw, 72px) 0 clamp(32px, 5.5vw, 64px);
     border-block: 1px solid var(--line);
     overflow-x: clip;
 }
-.celebrate-kids .container {
-    width: min(1040px, calc(100% - (var(--gutter) * 2)));
-    max-width: 100%;
+.celebrate-stage-wrap {
+    position: relative;
+    padding: clamp(8px, 1vw, 12px);
+    padding-bottom: clamp(11px, 1.4vw, 16px);
+    border-radius: 30px;
+    background:
+        linear-gradient(180deg, #ffffff 0%, #f3f8fc 55%, #e4edf6 100%);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        inset 0 -1px 0 rgba(14, 74, 122, 0.1),
+        0 1px 0 #f0f6fb,
+        0 4px 0 #d4e3ef,
+        0 8px 0 #c0d3e4,
+        0 16px 28px rgba(14, 74, 122, 0.14);
+    transform: translateZ(0);
+    transition: transform .35s ease, box-shadow .35s ease;
+}
+.celebrate-stage-wrap::before {
+    content: "";
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    bottom: -10px;
+    height: 20px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(14, 74, 122, 0.14), transparent 75%);
+    filter: blur(6px);
+    pointer-events: none;
+    z-index: 0;
+}
+.celebrate-stage-wrap::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.65),
+        inset 0 6px 12px rgba(255, 255, 255, 0.22);
+    z-index: 2;
 }
 .celebrate-stage {
     position: relative;
+    z-index: 1;
     overflow: hidden;
     border-radius: 24px;
-    box-shadow: var(--shadow);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        0 0 0 1px rgba(14, 74, 122, 0.06),
+        0 6px 16px rgba(14, 74, 122, 0.1);
     isolation: isolate;
     min-width: 0;
     container-type: inline-size;
+}
+@media (hover: hover) and (pointer: fine) {
+    .celebrate-stage-wrap:hover {
+        transform: translateY(-3px);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.9),
+            inset 0 -1px 0 rgba(14, 74, 122, 0.1),
+            0 1px 0 #f0f6fb,
+            0 5px 0 #d4e3ef,
+            0 10px 0 #c0d3e4,
+            0 20px 34px rgba(14, 74, 122, 0.17);
+    }
 }
 .celebrate-stage-bg {
     display: block;
@@ -5453,6 +5523,22 @@ body.member-success-open { overflow: hidden; }
     .ss-ring-a { width: 210px; height: 210px; }
     .ss-blob-a { width: 160px; height: 160px; }
     .history-highlights { grid-template-columns: 1fr; gap: 12px; }
+    .celebrate-stage-wrap {
+        padding: 7px;
+        padding-bottom: 11px;
+        border-radius: 22px;
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.9),
+            inset 0 -1px 0 rgba(14, 74, 122, 0.08),
+            0 1px 0 #f0f6fb,
+            0 3px 0 #d4e3ef,
+            0 6px 0 #c0d3e4,
+            0 12px 22px rgba(14, 74, 122, 0.12);
+    }
+    .celebrate-stage-wrap::before {
+        bottom: -8px;
+        height: 16px;
+    }
     .celebrate-stage {
         aspect-ratio: 1024 / 682;
         border-radius: 18px;
@@ -5809,6 +5895,8 @@ body.member-success-open { overflow: hidden; }
     .whatsapp-float-pulse { animation: none; }
     .btn-celebrate { animation: none; }
     .btn-celebrate:hover { transform: none; }
+    .celebrate-stage-wrap,
+    .celebrate-stage-wrap:hover { transform: none; transition: none; }
     .celebrate-reveal.is-ready .celebrate-piece,
     .celebrate-reveal.is-ready .celebrate-word,
     .celebrate-reveal.is-ready .btn-celebrate.celebrate-piece {

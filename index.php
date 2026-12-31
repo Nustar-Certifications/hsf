@@ -131,7 +131,16 @@ $partners = published_partners();
                                 <span><?= e($item['role']) ?></span>
                             </div>
                         </div>
-                        <div class="testimonial-body rich-text"><?= render_content($item['quote']) ?></div>
+                        <?php $quotePreview = testimonial_quote_preview((string) ($item['quote'] ?? '')); ?>
+                        <div class="testimonial-body rich-text<?= $quotePreview['needs_more'] ? ' has-more' : '' ?>">
+                            <?php if ($quotePreview['needs_more']): ?>
+                                <div class="testimonial-excerpt"><p><?= e($quotePreview['excerpt']) ?></p></div>
+                                <div class="testimonial-full" hidden><?= $quotePreview['html'] ?></div>
+                                <button type="button" class="testimonial-more" aria-expanded="false">Read more</button>
+                            <?php else: ?>
+                                <?= $quotePreview['html'] ?>
+                            <?php endif; ?>
+                        </div>
                     </article>
                     <?php endforeach; ?>
                 </div>
@@ -165,26 +174,28 @@ $partners = published_partners();
 
 <section class="celebrate-kids" aria-labelledby="celebrate-kids-heading">
     <div class="container">
-        <div class="celebrate-stage">
-            <img
-                class="celebrate-stage-bg"
-                src="<?= url('assets/img/celebrate-home.jpg') ?>"
-                alt=""
-                width="1024"
-                height="682"
-                decoding="async"
-            >
-            <div class="celebrate-copy celebrate-reveal">
-                <div class="celebrate-fit">
-                    <p class="eyebrow celebrate-piece">Birthdays &amp; joy</p>
-                    <h2 id="celebrate-kids-heading">Celebrate with NGO kids</h2>
-                    <p class="celebrate-body">Share a cake, a song and a day they will remember. Celebrate your birthday or anniversary with the children at our centres.</p>
-                    <a class="btn btn-celebrate celebrate-piece" href="<?= url('celebrate-with-ngo-kids.php') ?>">
-                        Celebrate with NGO kids
-                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                            <path d="M5 12h12M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                    </a>
+        <div class="celebrate-stage-wrap">
+            <div class="celebrate-stage">
+                <img
+                    class="celebrate-stage-bg"
+                    src="<?= url('assets/img/celebrate-home.jpg') ?>"
+                    alt=""
+                    width="1024"
+                    height="682"
+                    decoding="async"
+                >
+                <div class="celebrate-copy celebrate-reveal">
+                    <div class="celebrate-fit">
+                        <p class="eyebrow celebrate-piece">Birthdays &amp; joy</p>
+                        <h2 id="celebrate-kids-heading">Celebrate with NGO kids</h2>
+                        <p class="celebrate-body">Share a cake, a song and a day they will remember. Celebrate your birthday or anniversary with the children at our centres.</p>
+                        <a class="btn btn-celebrate celebrate-piece" href="<?= url('celebrate-with-ngo-kids.php') ?>">
+                            Celebrate with NGO kids
+                            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M5 12h12M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>

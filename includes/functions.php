@@ -752,6 +752,19 @@ function published_testimonials(): array
     return db()->query("SELECT * FROM testimonials WHERE status = 'published' AND deleted_at IS NULL ORDER BY sort_order ASC, id ASC")->fetchAll();
 }
 
+function testimonial_quote_preview(string $quote, int $limit = 30): array
+{
+    $plain = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($quote), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '');
+    $words = $plain === '' ? [] : preg_split('/\s+/u', $plain, -1, PREG_SPLIT_NO_EMPTY);
+    $needsMore = count($words) > $limit;
+
+    return [
+        'needs_more' => $needsMore,
+        'excerpt' => $needsMore ? implode(' ', array_slice($words, 0, $limit)) . '…' : '',
+        'html' => render_content($quote),
+    ];
+}
+
 function ensure_team_members_table(): void
 {
     static $ready = false;

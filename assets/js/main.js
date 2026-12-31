@@ -567,6 +567,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const testimonialSlider = document.querySelector('.testimonial-slider.is-slider');
     if (testimonialSlider) bindCardSlider(testimonialSlider, '.testimonial-card');
 
+    document.querySelector('.testimonials')?.addEventListener('click', (event) => {
+        const moreBtn = event.target.closest('.testimonial-more');
+        if (!moreBtn) return;
+        event.preventDefault();
+        const body = moreBtn.closest('.testimonial-body');
+        const excerpt = body?.querySelector('.testimonial-excerpt');
+        const full = body?.querySelector('.testimonial-full');
+        if (!body || !excerpt || !full) return;
+        const expanded = moreBtn.getAttribute('aria-expanded') === 'true';
+        moreBtn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+        moreBtn.textContent = expanded ? 'Read more' : 'Read less';
+        excerpt.hidden = !expanded;
+        full.hidden = expanded;
+    });
+
     const occupationSelect = document.getElementById('occupationSelect');
     const occupationOtherWrap = document.getElementById('occupationOtherWrap');
     const occupationOther = document.getElementById('occupationOther');
