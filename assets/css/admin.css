@@ -1098,7 +1098,7 @@ th, td { text-align: left; padding: 12px 8px; border-bottom: 1px solid #eef2f6; 
     color: #222121;
 }
 .receipt-form textarea { resize: vertical; }
-.receipt-form input.receipt-no-auto { background: #f3f7fb; color: #0e4a7a; font-weight: 700; cursor: default; }
+.receipt-form input.receipt-no-auto { background: #f3f7fb; color: #0e4a7a; font-weight: 700; }
 .receipt-form input[data-date-picker] { cursor: pointer; }
 .receipt-date-field { display: grid; gap: 6px; font-size: 14px; align-content: start; min-width: 0; }
 .receipt-date { position: relative; }

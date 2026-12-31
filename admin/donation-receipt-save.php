@@ -35,16 +35,17 @@ if ($id > 0) {
 $data = donation_receipt_input($_POST);
 $errors = donation_receipt_validate($data);
 
-// Receipt numbers are assigned by the server and stay fixed once issued.
-$receiptNo = !empty($item['receipt_no']) ? (string) $item['receipt_no'] : next_donation_receipt_no();
+$receiptNo = donation_receipt_normalize_no($_POST['receipt_no'] ?? '');
+if ($receiptNo === '') {
+    $receiptNo = !empty($item['receipt_no']) ? (string) $item['receipt_no'] : next_donation_receipt_no();
+}
 $receiptDate = donation_receipt_clean($_POST['receipt_date'] ?? '');
-$retry = static function () use ($respond): void {
-    $respond(['ok' => false, 'retry' => true, 'errors' => ['Another receipt was just created. Please try again.']], 409);
-};
+$exceptId = $item ? (int) $item['id'] : 0;
 
 if (!donation_receipt_valid_date($receiptDate) || $receiptDate > '2099-12-31') {
     array_unshift($errors, 'Please select a valid receipt Date.');
 }
+$errors = array_merge(donation_receipt_validate_no($receiptNo, $exceptId), $errors);
 if ($errors) {
     $fail($errors);
 }
@@ -57,8 +58,8 @@ if (($_POST['step'] ?? '') === 'check') {
 }
 
 // The PDF was rendered with the number returned by the check step.
-if (($_POST['receipt_no'] ?? '') !== $receiptNo) {
-    $retry();
+if (donation_receipt_normalize_no($_POST['receipt_no'] ?? '') !== $receiptNo) {
+    $fail(['Receipt No. changed while saving. Please try again.']);
 }
 
 $file = $_FILES['receipt_pdf'] ?? [];
@@ -105,7 +106,7 @@ try {
 } catch (PDOException $e) {
     delete_local_upload($pdfUrl);
     if ((int) ($e->errorInfo[1] ?? 0) === 1062) {
-        $retry();
+        $fail(['This Receipt No. is already used. Please enter a different number.']);
     }
     error_log('Donation receipt save failed: ' . $e->getMessage());
     $fail(['Could not save the receipt. Please try again.'], 500);

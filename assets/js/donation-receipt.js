@@ -491,16 +491,7 @@
         show('Generating receipt…', 'info');
         try {
             loadPdfAssets().catch(() => {});
-            let result;
-            // Regenerate if another receipt took this number in the meantime.
-            for (let attempt = 1; !result; attempt++) {
-                try {
-                    result = await generate(action);
-                } catch (err) {
-                    if (!err.retry || attempt >= 3) throw err;
-                }
-            }
-            const { res, file } = result;
+            const { res, file } = await generate(action);
             applySaved(res);
             syncDate();
 

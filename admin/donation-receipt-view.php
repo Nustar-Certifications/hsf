@@ -163,8 +163,8 @@ require_once __DIR__ . '/header.php';
         <p class="form-fields-note"><?= required_mark() ?> Required fields. Empty optional fields print as “N/A”.</p>
         <div class="form-row">
             <label>
-                <span class="field-label">Receipt No. <span class="label-hint">(auto)</span></span>
-                <input type="text" name="receipt_no" class="receipt-no-auto" value="<?= e($form['receipt_no']) ?>" readonly tabindex="-1">
+                <span class="field-label">Receipt No. <?= required_mark() ?> <span class="label-hint">(auto-suggested, editable)</span></span>
+                <input type="text" name="receipt_no" class="receipt-no-auto" value="<?= e($form['receipt_no']) ?>" maxlength="30" required data-uppercase autocomplete="off" spellcheck="false">
             </label>
             <div class="receipt-date-field">
                 <label class="field-label" id="receipt-date-label" for="receipt-date">Date <?= required_mark() ?></label>

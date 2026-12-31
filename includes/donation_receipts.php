@@ -137,6 +137,35 @@ function next_donation_receipt_no(): string
     return DONATION_RECEIPT_PREFIX . str_pad((string) ($max + 1), 4, '0', STR_PAD_LEFT);
 }
 
+function donation_receipt_normalize_no($value): string
+{
+    return strtoupper(str_replace(' ', '', donation_receipt_clean($value)));
+}
+
+function donation_receipt_no_in_use(string $receiptNo, int $exceptId = 0): bool
+{
+    $stmt = db()->prepare('SELECT id FROM donation_receipt_requests WHERE receipt_no = ? AND id <> ? LIMIT 1');
+    $stmt->execute([$receiptNo, $exceptId]);
+    return (bool) $stmt->fetch();
+}
+
+function donation_receipt_validate_no(string $receiptNo, int $exceptId = 0): array
+{
+    if ($receiptNo === '') {
+        return ['Please enter the Receipt No.'];
+    }
+    if (mb_strlen($receiptNo) > 30) {
+        return ['Receipt No. must be 30 characters or fewer.'];
+    }
+    if (!preg_match('/^[A-Z0-9][A-Z0-9\/\-_.]{0,29}$/', $receiptNo)) {
+        return ['Receipt No. can use letters, numbers, /, -, _ and . only.'];
+    }
+    if (donation_receipt_no_in_use($receiptNo, $exceptId)) {
+        return ['This Receipt No. is already used. Please enter a different number.'];
+    }
+    return [];
+}
+
 function donation_receipt_filename(array $row): string
 {
     $parts = array_filter([(string) ($row['receipt_no'] ?? ''), (string) ($row['name'] ?? '')]);
