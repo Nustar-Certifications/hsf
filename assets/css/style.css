@@ -759,13 +759,119 @@ body.nav-open .nav-toggle span:nth-child(3) {
 .person span { display: block; color: var(--muted); font-size: 13px; }
 
 .team-page { padding-top: 48px; }
+.team-leaders {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-bottom: 36px;
+}
+.team-leader-card {
+    display: grid;
+    grid-template-columns: 196px minmax(0, 1fr);
+    gap: 20px;
+    align-items: stretch;
+    padding: 14px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    box-shadow: var(--shadow-sm);
+    opacity: 0;
+    animation: teamRise .7s cubic-bezier(.22, 1, .36, 1) forwards;
+    animation-delay: var(--team-delay, 0ms);
+    transition: transform .3s ease, box-shadow .3s ease, border-color .3s ease;
+}
+.team-leader-card:hover {
+    transform: translateY(-4px);
+    border-color: transparent;
+    box-shadow: var(--shadow-hover);
+}
+.team-leader-photo {
+    position: relative;
+    width: 196px;
+    height: 228px;
+    overflow: hidden;
+    border-radius: 18px;
+    background: linear-gradient(160deg, var(--blue-soft), #fff 65%);
+}
+.team-leader-card.is-red .team-leader-photo {
+    background: linear-gradient(160deg, #fdecec, #fff 65%);
+}
+.team-leader-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    display: block;
+    transform: scale(1);
+    transition: transform .45s ease;
+}
+.team-leader-card:hover .team-leader-photo img {
+    animation: teamZoomLoop 2.4s ease-in-out infinite;
+}
+.team-leader-avatar {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 56px;
+    font-weight: 700;
+    color: var(--blue);
+    background: radial-gradient(circle at 30% 20%, #fff, var(--blue-soft));
+}
+.team-leader-card.is-red .team-leader-avatar { color: var(--red); }
+.team-leader-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 10px 10px 8px 2px;
+}
+.team-leader-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+.team-leader-head h3 {
+    margin: 0;
+    font-size: 22px;
+    line-height: 1.25;
+    color: var(--ink);
+    min-width: 0;
+}
+.team-leader-role {
+    margin: 0;
+    flex-shrink: 0;
+    max-width: 48%;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--blue);
+    text-align: right;
+    line-height: 1.35;
+}
+.team-leader-card.is-red .team-leader-role { color: var(--red); }
+.team-leader-bio {
+    margin: 12px 0 0;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.55;
+}
+.team-leader-socials {
+    margin-top: auto;
+    padding-top: 16px;
+}
 .team-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 24px;
 }
+.team-grid.is-three { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 1180px) {
-    .team-grid { grid-template-columns: repeat(3, 1fr); }
+    .team-grid,
+    .team-grid.is-three { grid-template-columns: repeat(3, 1fr); }
+    .team-leader-card { grid-template-columns: 168px minmax(0, 1fr); gap: 16px; }
+    .team-leader-photo { width: 168px; height: 210px; }
 }
 .team-card {
     display: flex;
@@ -875,6 +981,7 @@ body.nav-open .nav-toggle span:nth-child(3) {
 .team-social.twitter:hover { background: #111; }
 .team-social.youtube:hover { background: #ff0000; }
 .team-social.whatsapp:hover { background: #25d366; }
+.team-social.threads:hover { background: #111; }
 @keyframes teamRise {
     from { opacity: 0; }
     to { opacity: 1; }
@@ -1669,13 +1776,19 @@ body.celebrate-success-open { overflow: hidden; }
     position: relative;
     display: flex;
     flex-direction: column;
-    background: #fff;
+    background: var(--program-tone, #fff);
     border-radius: 22px;
     overflow: hidden;
     box-shadow: var(--shadow);
     transition: transform .28s ease, box-shadow .28s ease;
     color: inherit;
 }
+.program-card--tone-1 { --program-tone: #e7f3fb; }
+.program-card--tone-2 { --program-tone: #fdecee; }
+.program-card--tone-3 { --program-tone: #e7f6ee; }
+.program-card--tone-4 { --program-tone: #fdf1e4; }
+.program-card--tone-5 { --program-tone: #f0edfb; }
+.program-card--tone-6 { --program-tone: #fbf6dc; }
 .program-card:hover {
     transform: translateY(-4px);
     box-shadow: var(--shadow-hover);
@@ -1718,7 +1831,7 @@ body.celebrate-success-open { overflow: hidden; }
     flex-direction: column;
     flex: 0 0 auto;
     border-radius: 0 0 22px 22px;
-    background: #fff;
+    background: var(--program-tone, #fff);
 }
 .program-body h3 {
     font-size: 22px;
@@ -5243,7 +5356,9 @@ body.member-success-open { overflow: hidden; }
     .career-hero-card { max-width: 100%; }
     .programs-grid { --programs-gap: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .partners-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    .team-grid { grid-template-columns: 1fr 1fr; gap: 18px; }
+    .team-leaders { grid-template-columns: 1fr; gap: 18px; }
+    .team-grid,
+    .team-grid.is-three { grid-template-columns: 1fr 1fr; gap: 18px; }
     .timeline-shell { margin-top: 44px; }
     .timeline-track { left: 22px; transform: none; }
     .timeline-item {
@@ -5443,7 +5558,16 @@ body.member-success-open { overflow: hidden; }
     .gallery-item { border-radius: 14px; }
     .partners-grid { grid-template-columns: 1fr; gap: 14px; }
     .partner-grid-card { padding: 18px 20px; }
-    .team-grid { grid-template-columns: 1fr; }
+    .team-leaders { grid-template-columns: 1fr; }
+    .team-leader-card {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+    .team-leader-photo { width: 100%; height: auto; aspect-ratio: 4 / 3; }
+    .team-leader-head { flex-wrap: wrap; }
+    .team-leader-role { text-align: left; }
+    .team-grid,
+    .team-grid.is-three { grid-template-columns: 1fr; }
     .team-media { aspect-ratio: 4 / 3; }
     .footer-grid { grid-template-columns: 1fr; gap: 24px; }
     .footer-brand { grid-column: auto; }
@@ -5661,12 +5785,15 @@ body.member-success-open { overflow: hidden; }
     .program-more-front-copy h3,
     .program-more-arrow::after,
     .program-more-arrow svg { animation: none; }
-    .team-card {
+    .team-card,
+    .team-leader-card {
         opacity: 1;
         animation: none;
     }
-    .team-card:hover { transform: none; }
-    .team-card:hover .team-media img { animation: none; transform: none; }
+    .team-card:hover,
+    .team-leader-card:hover { transform: none; }
+    .team-card:hover .team-media img,
+    .team-leader-card:hover .team-leader-photo img { animation: none; transform: none; }
     .back-to-top,
     .back-to-top-fill,
     .whatsapp-float { transition: none; }

@@ -3,6 +3,7 @@ $page_title = 'Our Team';
 $page_title_full = 'Our Team | Humara Shikshalya NGO Delhi';
 $page_desc = 'Meet the educators, organisers and volunteers at Humara Shikshalya, a registered NGO in Laxmi Nagar, New Delhi.';
 require_once __DIR__ . '/includes/header.php';
+$leaders = published_leadership_members();
 $members = published_team_members();
 ?>
 
@@ -23,14 +24,23 @@ $members = published_team_members();
             <p>A small, committed team keeps classrooms warm, programmes running and communities connected.</p>
         </div>
 
-        <?php if (!$members): ?>
+        <?php if (!$leaders && !$members): ?>
             <p class="muted-note">Team profiles will appear here soon.</p>
         <?php else: ?>
-            <div class="team-grid">
-                <?php foreach ($members as $index => $member): ?>
-                    <?php render_team_card($member, $index); ?>
-                <?php endforeach; ?>
-            </div>
+            <?php if ($leaders): ?>
+                <div class="team-leaders">
+                    <?php foreach ($leaders as $index => $leader): ?>
+                        <?php render_leadership_card($leader, $index); ?>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+            <?php if ($members): ?>
+                <div class="team-grid<?= count($members) === 3 ? ' is-three' : '' ?>">
+                    <?php foreach ($members as $index => $member): ?>
+                        <?php render_team_card($member, $index); ?>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         <?php endif; ?>
     </div>
 </section>

@@ -886,6 +886,17 @@ th, td { text-align: left; padding: 12px 8px; border-bottom: 1px solid #eef2f6; 
 }
 .admin-form.with-editor { max-width: 1080px; }
 .admin-form label { display: grid; gap: 8px; font-weight: 600; }
+.admin-form label.check-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+}
+.admin-form label.check-row input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+}
 .field-caption {
     font-size: 13px;
     font-weight: 500;

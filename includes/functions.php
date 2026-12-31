@@ -763,6 +763,7 @@ function ensure_team_members_table(): void
         id INT AUTO_INCREMENT PRIMARY KEY,
         name VARCHAR(120) NOT NULL,
         role VARCHAR(120) NOT NULL,
+        is_leadership TINYINT(1) NOT NULL DEFAULT 0,
         bio TEXT DEFAULT NULL,
         image VARCHAR(255) DEFAULT NULL,
         social_facebook VARCHAR(255) DEFAULT NULL,
@@ -771,6 +772,7 @@ function ensure_team_members_table(): void
         social_twitter VARCHAR(255) DEFAULT NULL,
         social_youtube VARCHAR(255) DEFAULT NULL,
         social_whatsapp VARCHAR(255) DEFAULT NULL,
+        social_threads VARCHAR(255) DEFAULT NULL,
         status ENUM('draft','published') DEFAULT 'published',
         sort_order INT DEFAULT 0,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -785,18 +787,26 @@ function ensure_team_members_table(): void
         'social_twitter',
         'social_youtube',
         'social_whatsapp',
+        'social_threads',
     ] as $column) {
         if (!db_has_column('team_members', $column)) {
             db()->exec("ALTER TABLE team_members ADD COLUMN `$column` VARCHAR(255) DEFAULT NULL");
         }
     }
 
+    $addedLeadership = false;
+    if (!db_has_column('team_members', 'is_leadership')) {
+        db()->exec("ALTER TABLE team_members ADD COLUMN `is_leadership` TINYINT(1) NOT NULL DEFAULT 0 AFTER `role`");
+        $addedLeadership = true;
+    }
+
     $count = (int) db()->query('SELECT COUNT(*) FROM team_members')->fetchColumn();
     if ($count === 0) {
-        $seed = db()->prepare('INSERT INTO team_members (name, role, bio, image, social_linkedin, status, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)');
+        $seed = db()->prepare('INSERT INTO team_members (name, role, is_leadership, bio, image, social_linkedin, status, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
         $seed->execute([
             'Rahul Sharma',
             'Founder & Director',
+            1,
             'Leads the foundation with a vision of equal education and dignity for every child.',
             'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=800&q=80',
             'https://www.linkedin.com/in/humara-shikshalya/',
@@ -804,32 +814,59 @@ function ensure_team_members_table(): void
             1,
         ]);
         $seed->execute([
-            'Priya Kapoor',
-            'Programme Lead',
-            'Designs learning programmes and mentors teachers across our free education centres.',
-            'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=800&q=80',
+            'Kavya Mehta',
+            'Co-founder',
+            1,
+            'Shapes partnerships and programmes so every child can learn with dignity.',
+            'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&w=800&q=80',
             null,
             'published',
             2,
         ]);
         $seed->execute([
-            'Amit Verma',
-            'Community Outreach',
-            'Builds trusted relationships with families and partners so every child can stay in school.',
-            'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=800&q=80',
+            'Priya Kapoor',
+            'Programme Lead',
+            0,
+            'Designs learning programmes and mentors teachers across our free education centres.',
+            'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=800&q=80',
             null,
             'published',
             3,
         ]);
         $seed->execute([
-            'Neha Singh',
-            'Volunteer Coordinator',
-            'Welcomes volunteers and keeps classroom support warm, organised and consistent.',
-            'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=800&q=80',
+            'Amit Verma',
+            'Community Outreach',
+            0,
+            'Builds trusted relationships with families and partners so every child can stay in school.',
+            'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=800&q=80',
             null,
             'published',
             4,
         ]);
+        $seed->execute([
+            'Neha Singh',
+            'Volunteer Coordinator',
+            0,
+            'Welcomes volunteers and keeps classroom support warm, organised and consistent.',
+            'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=800&q=80',
+            null,
+            'published',
+            5,
+        ]);
+    } elseif ($addedLeadership) {
+        db()->exec("UPDATE team_members SET is_leadership = 1 WHERE deleted_at IS NULL AND (role LIKE '%Founder%' OR role LIKE '%Co-founder%' OR role LIKE '%Co Founder%' OR role LIKE '%Cofounder%')");
+        $leadershipCount = (int) db()->query("SELECT COUNT(*) FROM team_members WHERE deleted_at IS NULL AND is_leadership = 1")->fetchColumn();
+        if ($leadershipCount < 2) {
+            $insert = db()->prepare('INSERT INTO team_members (name, role, is_leadership, bio, image, status, sort_order) VALUES (?, ?, 1, ?, ?, ?, ?)');
+            $insert->execute([
+                'Kavya Mehta',
+                'Co-founder',
+                'Shapes partnerships and programmes so every child can learn with dignity.',
+                'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&w=800&q=80',
+                'published',
+                2,
+            ]);
+        }
     }
 
     ensure_trash_schema();
@@ -845,6 +882,18 @@ function team_social_fields(): array
         'social_twitter' => 'X (Twitter)',
         'social_youtube' => 'YouTube',
         'social_whatsapp' => 'WhatsApp',
+    ];
+}
+
+function team_profile_social_fields(): array
+{
+    return [
+        'social_facebook' => 'Facebook',
+        'social_instagram' => 'Instagram',
+        'social_twitter' => 'X',
+        'social_youtube' => 'YouTube',
+        'social_linkedin' => 'LinkedIn',
+        'social_threads' => 'Threads',
     ];
 }
 
@@ -885,15 +934,20 @@ function team_member_social_links(array $member): array
             'slug' => 'whatsapp',
             'icon' => $icon('M12.04 2a9.94 9.94 0 0 0-8.58 15.05L2 22l5.08-1.33A9.94 9.94 0 1 0 12.04 2zm5.74 14.12c-.24.67-1.38 1.23-1.9 1.31-.49.07-1.12.1-1.8-.11a12.3 12.3 0 0 1-1.65-.61c-2.9-1.25-4.78-4.16-4.93-4.34-.14-.18-1.16-1.54-1.16-2.94s.73-2.1.99-2.39c.24-.28.52-.35.7-.35h.5c.16 0 .37-.06.58.45.24.53.79 1.95.86 2.09.07.14.11.3.02.49-.1.18-.14.3-.27.47-.14.16-.29.36-.41.49-.13.13-.27.28-.12.55.16.27.71 1.17 1.52 1.9 1.04.94 1.92 1.23 2.2 1.36.27.14.43.12.59-.07.16-.19.68-.8.87-1.07.18-.28.36-.23.61-.14.26.09 1.62.76 1.9.9.27.13.46.2.53.32.07.11.07.67-.16 1.34z'),
         ],
+        'social_threads' => [
+            'name' => 'Threads',
+            'slug' => 'threads',
+            'icon' => $icon('M16.3 11.3c-.2-.1-.4-.2-.6-.3.1-.8.1-1.6-.2-2.3-.5-1.3-1.7-2.1-3.4-2.2h-.1c-1.3 0-2.4.4-3.2 1.2l1.1 1.2c.5-.5 1.2-.8 2.1-.8 1.5.1 2.2.9 2.3 2.2-.6-.2-1.3-.3-2-.3-2.2 0-3.7 1.2-3.6 3.1.1 1.7 1.5 2.8 3.4 2.7 1.5-.1 2.6-.8 3.3-2 .3-.6.5-1.3.6-2.1.7.4 1.2 1 1.4 1.7.4 1.2.1 2.6-1.1 3.7-1.2 1.1-2.7 1.6-4.6 1.6-2.5 0-4.3-.8-5.5-2.3-1.1-1.4-1.7-3.4-1.7-5.9 0-2.5.6-4.5 1.7-5.9 1.2-1.5 3-2.3 5.5-2.3 2.1 0 3.7.6 4.9 1.7.8.8 1.4 1.8 1.7 3.1l1.6-.4c-.4-1.6-1.2-3-2.3-4C16.3 2.6 14.4 2 12.1 2 9.1 2 6.8 3.1 5.3 5.1 3.9 7 3.2 9.4 3.2 12.1c0 2.7.7 5.1 2.1 6.9 1.5 2 3.8 3 6.8 3 2.4 0 4.3-.7 5.8-2.1 1.8-1.7 2.1-3.8 1.5-5.5-.5-1.2-1.4-2.1-2.6-2.7zm-4.1 3.3c-1.1.1-1.8-.5-1.8-1.3 0-.9.8-1.5 2.1-1.5.6 0 1.1.1 1.6.3-.2 1.5-1 2.4-1.9 2.5z'),
+        ],
     ];
 
     $links = [];
-    foreach ($map as $field => $meta) {
+    foreach (array_keys(team_profile_social_fields()) as $field) {
         $url = trim((string) ($member[$field] ?? ''));
-        if ($url === '') {
+        if ($url === '' || empty($map[$field])) {
             continue;
         }
-        $links[] = $meta + ['url' => $url];
+        $links[] = $map[$field] + ['url' => $url];
     }
 
     return $links;
@@ -902,7 +956,13 @@ function team_member_social_links(array $member): array
 function published_team_members(): array
 {
     ensure_team_members_table();
-    return db()->query("SELECT * FROM team_members WHERE status = 'published' AND deleted_at IS NULL ORDER BY sort_order ASC, id ASC")->fetchAll();
+    return db()->query("SELECT * FROM team_members WHERE status = 'published' AND deleted_at IS NULL AND is_leadership = 0 ORDER BY sort_order ASC, id ASC")->fetchAll();
+}
+
+function published_leadership_members(): array
+{
+    ensure_team_members_table();
+    return db()->query("SELECT * FROM team_members WHERE status = 'published' AND deleted_at IS NULL AND is_leadership = 1 ORDER BY sort_order ASC, id ASC")->fetchAll();
 }
 
 function render_team_card(array $member, int $index = 0): void
@@ -931,6 +991,46 @@ function render_team_card(array $member, int $index = 0): void
             <?php endif; ?>
             <?php if ($socials): ?>
                 <div class="team-socials" aria-label="<?= e($name) ?> social profiles">
+                    <?php foreach ($socials as $social): ?>
+                        <a class="team-social <?= e($social['slug']) ?>" href="<?= e($social['url']) ?>" target="_blank" rel="noopener noreferrer" aria-label="<?= e($social['name']) ?>" title="<?= e($social['name']) ?>">
+                            <?= $social['icon'] ?>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </div>
+    </article>
+    <?php
+}
+
+function render_leadership_card(array $member, int $index = 0): void
+{
+    $name = (string) ($member['name'] ?? '');
+    $role = (string) ($member['role'] ?? '');
+    $bio = trim((string) ($member['bio'] ?? ''));
+    $image = trim((string) ($member['image'] ?? ''));
+    $initial = $name !== '' ? strtoupper(substr($name, 0, 1)) : '?';
+    $tone = ($index % 2 === 0) ? 'is-blue' : 'is-red';
+    $socials = team_member_social_links($member);
+    ?>
+    <article class="team-leader-card <?= $tone ?>" style="--team-delay: <?= (int) $index * 80 ?>ms">
+        <div class="team-leader-photo">
+            <?php if ($image !== ''): ?>
+                <img src="<?= e($image) ?>" alt="<?= e($name) ?>" loading="lazy">
+            <?php else: ?>
+                <span class="team-leader-avatar" aria-hidden="true"><?= e($initial) ?></span>
+            <?php endif; ?>
+        </div>
+        <div class="team-leader-body">
+            <div class="team-leader-head">
+                <h3><?= e($name) ?></h3>
+                <p class="team-leader-role"><?= e($role) ?></p>
+            </div>
+            <?php if ($bio !== ''): ?>
+                <p class="team-leader-bio"><?= e($bio) ?></p>
+            <?php endif; ?>
+            <?php if ($socials): ?>
+                <div class="team-socials team-leader-socials" aria-label="<?= e($name) ?> social profiles">
                     <?php foreach ($socials as $social): ?>
                         <a class="team-social <?= e($social['slug']) ?>" href="<?= e($social['url']) ?>" target="_blank" rel="noopener noreferrer" aria-label="<?= e($social['name']) ?>" title="<?= e($social['name']) ?>">
                             <?= $social['icon'] ?>
@@ -1052,8 +1152,9 @@ function published_programs_count(): int
 
 function render_program_card(array $item, int $index): void
 {
+    $tone = ($index % 6) + 1;
     ?>
-    <article class="program-card">
+    <article class="program-card program-card--tone-<?= $tone ?>">
         <div class="program-media">
             <img class="program-media-bg" src="<?= e($item['image']) ?>" alt="" aria-hidden="true" loading="lazy">
             <img src="<?= e($item['image']) ?>" alt="<?= e($item['title']) ?>"<?= image_size_attrs(local_image_size($item['image'])) ?> loading="lazy">
