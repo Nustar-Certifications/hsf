@@ -201,7 +201,7 @@ function media_reimport(string $rel, string $sourceUrl): bool
     return true;
 }
 
-function media_restore_file(?string $publicUrl): bool
+function media_restore_file(?string $publicUrl, string $sourceUrl = ''): bool
 {
     $rel = media_rel_path($publicUrl);
     if (!$rel) {
@@ -214,12 +214,74 @@ function media_restore_file(?string $publicUrl): bool
 
     $stored = media_read_bytes($rel);
     if ($stored && $stored['bytes'] !== '') {
-        return media_write_file($rel, $stored['bytes']);
+        @media_write_file($rel, $stored['bytes']);
+        return true;
     }
-    if ($stored && $stored['source_url'] !== '') {
-        return media_reimport($rel, $stored['source_url']);
+
+    $reimportSource = trim($sourceUrl);
+    if ($reimportSource === '' && $stored) {
+        $reimportSource = trim((string) ($stored['source_url'] ?? ''));
     }
+    if ($reimportSource !== '') {
+        return media_reimport($rel, $reimportSource);
+    }
+
     return false;
+}
+
+/**
+ * @return array{bytes: string, mime: string}|null
+ */
+function media_payload_for_rel(string $rel, string $sourceUrl = ''): ?array
+{
+    if ($rel === '' || strpos($rel, '..') !== false) {
+        return null;
+    }
+
+    $file = media_abs_path($rel);
+    if (is_file($file) && filesize($file) > 0) {
+        $bytes = (string) file_get_contents($file);
+        if ($bytes !== '') {
+            return [
+                'bytes' => $bytes,
+                'mime' => media_mime_for_path($rel, $bytes),
+            ];
+        }
+    }
+
+    $stored = media_read_bytes($rel);
+    if ($stored && $stored['bytes'] !== '') {
+        @media_write_file($rel, $stored['bytes']);
+        return [
+            'bytes' => $stored['bytes'],
+            'mime' => (string) $stored['mime'],
+        ];
+    }
+
+    $reimportSource = trim($sourceUrl);
+    if ($reimportSource === '' && $stored) {
+        $reimportSource = trim((string) ($stored['source_url'] ?? ''));
+    }
+    if ($reimportSource !== '' && media_reimport($rel, $reimportSource)) {
+        if (is_file($file) && filesize($file) > 0) {
+            $bytes = (string) file_get_contents($file);
+            if ($bytes !== '') {
+                return [
+                    'bytes' => $bytes,
+                    'mime' => media_mime_for_path($rel, $bytes),
+                ];
+            }
+        }
+        $stored = media_read_bytes($rel);
+        if ($stored && $stored['bytes'] !== '') {
+            return [
+                'bytes' => $stored['bytes'],
+                'mime' => (string) $stored['mime'],
+            ];
+        }
+    }
+
+    return null;
 }
 
 function media_ensure(?string $publicUrl, string $sourceUrl = ''): void
@@ -229,6 +291,14 @@ function media_ensure(?string $publicUrl, string $sourceUrl = ''): void
         return;
     }
     $file = media_abs_path($rel);
+    $sourceUrl = trim($sourceUrl);
+    if ($sourceUrl === '') {
+        $stored = media_read_bytes($rel);
+        if ($stored) {
+            $sourceUrl = trim((string) ($stored['source_url'] ?? ''));
+        }
+    }
+
     if (is_file($file) && filesize($file) > 0) {
         $stored = media_read_bytes($rel);
         if (!$stored || $stored['bytes'] === '') {
@@ -236,7 +306,89 @@ function media_ensure(?string $publicUrl, string $sourceUrl = ''): void
         }
         return;
     }
-    media_restore_file($publicUrl);
+
+    media_restore_file($publicUrl, $sourceUrl);
+}
+
+/** Save every on-disk upload under uploads/* into the database backup. */
+function media_backfill_from_disk(): array
+{
+    $stats = ['stored' => 0, 'skipped' => 0, 'errors' => 0];
+    $root = ROOT_PATH . '/uploads';
+    if (!is_dir($root)) {
+        return $stats;
+    }
+
+    $folders = ['gallery', 'programs', 'blog', 'team', 'partners', 'testimonials', 'editor', 'hero'];
+    foreach ($folders as $folder) {
+        $dir = $root . '/' . $folder;
+        if (!is_dir($dir)) {
+            continue;
+        }
+        foreach (scandir($dir) ?: [] as $file) {
+            if ($file === '.' || $file === '..') {
+                continue;
+            }
+            $rel = 'uploads/' . $folder . '/' . $file;
+            if (!preg_match('#^uploads/(?:gallery|programs|blog|team|partners|testimonials|editor|hero)/[A-Za-z0-9._-]+\.(?:jpe?g|png|webp|gif|svg)$#i', $rel)) {
+                continue;
+            }
+            $filePath = $dir . '/' . $file;
+            if (!is_file($filePath) || filesize($filePath) < 1) {
+                $stats['skipped']++;
+                continue;
+            }
+            $public = url($rel);
+            $stored = media_read_bytes($rel);
+            if ($stored && $stored['bytes'] !== '') {
+                $stats['skipped']++;
+                continue;
+            }
+            if (media_store_file($public)) {
+                $stats['stored']++;
+            } else {
+                $stats['errors']++;
+            }
+        }
+    }
+
+    return $stats;
+}
+
+/**
+ * @param iterable<int, array<string, mixed>> $rows rows with image + optional image_source
+ */
+function media_repair_rows(iterable $rows): array
+{
+    $stats = ['restored' => 0, 'missing' => 0, 'external' => 0];
+    foreach ($rows as $row) {
+        $image = trim((string) ($row['image'] ?? ''));
+        if ($image === '') {
+            continue;
+        }
+        if (preg_match('#^(?:[a-z][a-z0-9+.-]*:|//)#i', $image)) {
+            $stats['external']++;
+            continue;
+        }
+        $source = trim((string) ($row['image_source'] ?? ''));
+        $rel = media_rel_path($image);
+        if ($source === '' && $rel) {
+            $stored = media_read_bytes($rel);
+            if ($stored) {
+                $source = trim((string) ($stored['source_url'] ?? ''));
+            }
+        }
+        media_ensure($image, $source);
+        if (!$rel) {
+            continue;
+        }
+        if (media_payload_for_rel($rel, $source)) {
+            $stats['restored']++;
+        } else {
+            $stats['missing']++;
+        }
+    }
+    return $stats;
 }
 
 function media_delete(?string $publicUrl): void
@@ -263,21 +415,18 @@ function media_serve_request(): void
         exit;
     }
 
-    media_restore_file('/' . $rel);
-    $file = media_abs_path($rel);
-    if (!is_file($file) || filesize($file) < 1) {
+    $payload = media_payload_for_rel($rel);
+    if (!$payload || $payload['bytes'] === '') {
         http_response_code(404);
         header('Content-Type: text/plain; charset=utf-8');
         echo 'Not found';
         exit;
     }
 
-    $bytes = (string) file_get_contents($file);
-    $mime = media_mime_for_path($rel, $bytes);
-    header('Content-Type: ' . $mime);
-    header('Content-Length: ' . strlen($bytes));
+    header('Content-Type: ' . $payload['mime']);
+    header('Content-Length: ' . strlen($payload['bytes']));
     header('Cache-Control: public, max-age=86400');
     header('X-Content-Type-Options: nosniff');
-    echo $bytes;
+    echo $payload['bytes'];
     exit;
 }

@@ -26,6 +26,7 @@ $adminPage = $adminPage ?? 'dashboard';
         <a class="<?= $adminPage === 'team' ? 'active' : '' ?>" href="<?= url('admin/team.php') ?>">Our Team</a>
         <a class="<?= $adminPage === 'programs' ? 'active' : '' ?>" href="<?= url('admin/programs.php') ?>">Programs</a>
         <a class="<?= $adminPage === 'gallery' ? 'active' : '' ?>" href="<?= url('admin/gallery.php') ?>">Gallery</a>
+        <a class="<?= $adminPage === 'media-repair' ? 'active' : '' ?>" href="<?= url('admin/media-repair.php') ?>">Photo backup</a>
         <a class="<?= $adminPage === 'partners' ? 'active' : '' ?>" href="<?= url('admin/partners.php') ?>">Partners</a>
         <a class="<?= $adminPage === 'messages' ? 'active' : '' ?>" href="<?= url('admin/messages.php') ?>">Contact</a>
         <a class="<?= $adminPage === 'celebrations' ? 'active' : '' ?>" href="<?= url('admin/celebrations.php') ?>">Celebrations</a>

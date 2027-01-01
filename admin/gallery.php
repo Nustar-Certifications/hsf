@@ -4,9 +4,10 @@ $adminPage = 'gallery';
 require_once __DIR__ . '/header.php';
 ensure_gallery_table();
 $items = db()->query('SELECT * FROM gallery_images WHERE deleted_at IS NULL ORDER BY sort_order ASC, id ASC')->fetchAll();
+media_repair_rows($items);
 $homeIds = [];
 foreach ($items as $row) {
-    media_ensure($row['image'] ?? '');
+    media_ensure($row['image'] ?? '', (string) ($row['image_source'] ?? ''));
     if ($row['status'] === 'published' && count($homeIds) < 4) {
         $homeIds[] = (int) $row['id'];
     }

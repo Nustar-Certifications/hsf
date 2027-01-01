@@ -31,6 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $status = ($_POST['status'] ?? 'published') === 'draft' ? 'draft' : 'published';
     $sort_order = (int) ($_POST['sort_order'] ?? 0);
     $image = $item['image'] ?? '';
+    $imageSource = trim((string) ($item['image_source'] ?? ''));
     $imageUrlValue = trim(admin_post('image_url'));
     $replacedImage = '';
     $error = admin_csrf_valid() ? '' : 'Your session expired. Please try again.';
@@ -78,6 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                     $image = url('uploads/gallery/' . $fileName);
                     media_store_file($image);
+                    $imageSource = '';
                 }
             }
         } elseif ($imageUrlValue !== '' && $imageUrlValue !== $image) {
@@ -87,6 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $replacedImage = (string) $image;
                 $image = $imported['path'];
+                $imageSource = $imageUrlValue;
             }
         }
 
@@ -95,8 +98,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($error === '') {
-            $stmt = db()->prepare('UPDATE gallery_images SET image=?, alt=?, status=?, sort_order=? WHERE id=?');
-            $stmt->execute([$image, $alt, $status, $sort_order, $id]);
+            $stmt = db()->prepare('UPDATE gallery_images SET image=?, image_source=?, alt=?, status=?, sort_order=? WHERE id=?');
+            $stmt->execute([$image, $imageSource !== '' ? $imageSource : null, $alt, $status, $sort_order, $id]);
             delete_local_upload($replacedImage);
             flash('ok', 'Photo updated.');
             header('Location: ' . url('admin/gallery.php'));
@@ -116,7 +119,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($error === '' && $files) {
-            $insert = db()->prepare('INSERT INTO gallery_images (image, alt, status, sort_order) VALUES (?, ?, ?, ?)');
+            $insert = db()->prepare('INSERT INTO gallery_images (image, image_source, alt, status, sort_order) VALUES (?, ?, ?, ?, ?)');
             foreach ($files as $index => $file) {
                 $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
                 if (!in_array($ext, $allowed, true) || $file['size'] > 4 * 1024 * 1024) {
@@ -129,7 +132,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $caption = $alt !== '' ? $alt : pathinfo($file['name'], PATHINFO_FILENAME);
                     $publicPath = url('uploads/gallery/' . $fileName);
                     media_store_file($publicPath);
-                    $insert->execute([$publicPath, $caption, $status, $sort_order + $index]);
+                    $insert->execute([$publicPath, null, $caption, $status, $sort_order + $index]);
                     $saved++;
                 }
             }
@@ -137,8 +140,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($urlImage !== '') {
             if ($error === '') {
-                $stmt = db()->prepare('INSERT INTO gallery_images (image, alt, status, sort_order) VALUES (?, ?, ?, ?)');
-                $stmt->execute([$urlImage, $alt !== '' ? $alt : 'Gallery photo', $status, $sort_order + count($files)]);
+                $stmt = db()->prepare('INSERT INTO gallery_images (image, image_source, alt, status, sort_order) VALUES (?, ?, ?, ?, ?)');
+                $stmt->execute([$urlImage, $imageUrlValue !== '' ? $imageUrlValue : null, $alt !== '' ? $alt : 'Gallery photo', $status, $sort_order + count($files)]);
                 $saved++;
             } else {
                 delete_local_upload($urlImage);
@@ -160,6 +163,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash('err', $error);
     }
     $item = compact('alt', 'image', 'status', 'sort_order') + ['id' => $id];
+}
+
+if ($id && $imageUrlValue === '' && !empty($item['image_source'])) {
+    $imageUrlValue = (string) $item['image_source'];
 }
 
 $adminTitle = $id ? 'Edit photo' : 'Add photo';

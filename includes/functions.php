@@ -305,6 +305,16 @@ function ensure_gallery_table(): void
         deleted_at DATETIME NULL DEFAULT NULL
     ) ENGINE=InnoDB");
 
+    if (!db_has_column('gallery_images', 'image_source')) {
+        try {
+            db()->exec('ALTER TABLE gallery_images ADD COLUMN image_source VARCHAR(1000) NULL DEFAULT NULL AFTER image');
+        } catch (PDOException $e) {
+            if (($e->errorInfo[1] ?? 0) != 1060) {
+                throw $e;
+            }
+        }
+    }
+
     $count = (int) db()->query('SELECT COUNT(*) FROM gallery_images')->fetchColumn();
     if ($count === 0) {
         $insert = db()->prepare('INSERT INTO gallery_images (image, alt, status, sort_order) VALUES (?, ?, ?, ?)');
@@ -342,9 +352,9 @@ function gallery_images(int $limit = 0): array
     }
     $rows = db()->query($sql)->fetchAll();
     foreach ($rows as &$row) {
-        $row['src'] = $row['image'];
+        $row['src'] = public_url((string) $row['image']);
         $row['alt'] = $row['alt'] ?: 'Gallery photo';
-        media_ensure($row['src']);
+        media_ensure($row['src'], (string) ($row['image_source'] ?? ''));
     }
     unset($row);
     return $rows;
@@ -1208,6 +1218,16 @@ function ensure_programs_table(): void
         deleted_at DATETIME NULL DEFAULT NULL
     ) ENGINE=InnoDB");
 
+    if (!db_has_column('programs', 'image_source')) {
+        try {
+            db()->exec('ALTER TABLE programs ADD COLUMN image_source VARCHAR(1000) NULL DEFAULT NULL AFTER image');
+        } catch (PDOException $e) {
+            if (($e->errorInfo[1] ?? 0) != 1060) {
+                throw $e;
+            }
+        }
+    }
+
     $count = (int) db()->query('SELECT COUNT(*) FROM programs')->fetchColumn();
     if ($count === 0) {
         $seed = db()->prepare('INSERT INTO programs (title, description, image, icon, link_url, status, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)');
@@ -1252,9 +1272,13 @@ function published_programs(int $limit = 0): array
         $sql .= ' LIMIT ' . (int) $limit;
     }
     $rows = db()->query($sql)->fetchAll();
-    foreach ($rows as $row) {
-        media_ensure($row['image'] ?? '');
+    foreach ($rows as &$row) {
+        if (!empty($row['image'])) {
+            $row['image'] = public_url((string) $row['image']);
+        }
+        media_ensure($row['image'] ?? '', (string) ($row['image_source'] ?? ''));
     }
+    unset($row);
     return $rows;
 }
 

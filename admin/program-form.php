@@ -36,6 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $status = ($_POST['status'] ?? 'published') === 'draft' ? 'draft' : 'published';
     $sort_order = (int) ($_POST['sort_order'] ?? 0);
     $image = $item['image'] ?? '';
+    $imageSource = trim((string) ($item['image_source'] ?? ''));
     $imageUrlValue = trim(admin_post('image_url'));
     $replacedImage = '';
     $error = '';
@@ -66,15 +67,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                     $image = url('uploads/programs/' . $fileName);
                     media_store_file($image);
+                    $imageSource = '';
                 }
             }
         } elseif ($imageUrlValue !== '') {
-            $imported = remote_image_save($imageUrlValue, 'programs', 'program');
-            if ($imported['error'] !== '') {
-                $error = $imported['error'];
-            } else {
-                $replacedImage = (string) $image;
-                $image = $imported['path'];
+            $rel = media_rel_path($image);
+            $needsImport = $imageUrlValue !== $image;
+            if (!$needsImport && $rel) {
+                $disk = media_abs_path($rel);
+                $needsImport = !is_file($disk) || filesize($disk) < 1;
+            }
+            if ($needsImport) {
+                $imported = remote_image_save($imageUrlValue, 'programs', 'program');
+                if ($imported['error'] !== '') {
+                    $error = $imported['error'];
+                } else {
+                    $replacedImage = (string) $image;
+                    $image = $imported['path'];
+                    $imageSource = $imageUrlValue;
+                }
+            } elseif (preg_match('#^https?://#i', $imageUrlValue)) {
+                $imageSource = $imageUrlValue;
             }
         }
 
@@ -84,13 +97,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($error === '') {
             if ($id) {
-                $stmt = db()->prepare('UPDATE programs SET title=?, description=?, image=?, icon=?, link_url=?, status=?, sort_order=? WHERE id=?');
-                $stmt->execute([$title, $description, $image, $icon, $link_url !== '' ? $link_url : null, $status, $sort_order, $id]);
+                $stmt = db()->prepare('UPDATE programs SET title=?, description=?, image=?, image_source=?, icon=?, link_url=?, status=?, sort_order=? WHERE id=?');
+                $stmt->execute([$title, $description, $image, $imageSource !== '' ? $imageSource : null, $icon, $link_url !== '' ? $link_url : null, $status, $sort_order, $id]);
                 delete_local_upload($replacedImage);
                 flash('ok', 'Program updated.');
             } else {
-                $stmt = db()->prepare('INSERT INTO programs (title, description, image, icon, link_url, status, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)');
-                $stmt->execute([$title, $description, $image, $icon, $link_url !== '' ? $link_url : null, $status, $sort_order]);
+                $stmt = db()->prepare('INSERT INTO programs (title, description, image, image_source, icon, link_url, status, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+                $stmt->execute([$title, $description, $image, $imageSource !== '' ? $imageSource : null, $icon, $link_url !== '' ? $link_url : null, $status, $sort_order]);
                 flash('ok', 'Program saved.');
             }
             header('Location: ' . url('admin/programs.php'));
@@ -101,7 +114,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($error !== '') {
         flash('err', $error);
     }
-    $item = compact('title', 'description', 'image', 'icon', 'link_url', 'status', 'sort_order') + ['id' => $id];
+    $item = compact('title', 'description', 'image', 'imageSource', 'icon', 'link_url', 'status', 'sort_order') + ['id' => $id, 'image_source' => $imageSource];
+}
+
+if ($id && $imageUrlValue === '' && !empty($item['image_source'])) {
+    $imageUrlValue = (string) $item['image_source'];
 }
 
 $adminTitle = $id ? 'Edit program' : 'Add program';
