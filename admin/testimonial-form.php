@@ -109,7 +109,7 @@ require_once __DIR__ . '/header.php';
         </label>
     </div>
     <?php if (!empty($item['image'])): ?>
-        <p class="lead">Current photo: <img class="thumb" src="<?= e($item['image']) ?>" alt=""></p>
+        <p class="lead">Current photo: <img class="thumb" src="<?= e($item['image']) ?>" alt="<?= e(image_alt_for_page('team', $item['name'] ?? 'Testimonial photo')) ?>"></p>
     <?php endif; ?>
     <div class="form-row">
         <label>Status

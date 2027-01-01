@@ -181,6 +181,22 @@ function seo_date_modified(array $extra = []): string
     return date('c', $ts);
 }
 
+function seo_publisher_name(): string
+{
+    return SITE_NAME . ' Foundation (Regd.)';
+}
+
+function seo_publisher_facebook_url(): string
+{
+    foreach (social_channels() as $channel) {
+        if (($channel['slug'] ?? '') === 'facebook' && !empty($channel['url'])) {
+            return (string) $channel['url'];
+        }
+    }
+
+    return absolute_url('/');
+}
+
 function seo_organization_schema(): array
 {
     $sameAs = [];
@@ -387,6 +403,8 @@ function render_seo_head(array $meta, array $extra = []): void
     <meta name="robots" content="<?= e($meta['robots']) ?>">
     <meta name="googlebot" content="<?= e($meta['robots']) ?>">
     <meta name="author" content="<?= e(SITE_NAME) ?>">
+    <meta name="publisher" content="<?= e(seo_publisher_name()) ?>">
+    <meta property="article:publisher" content="<?= e(seo_publisher_facebook_url()) ?>">
     <meta name="geo.region" content="IN-DL">
     <meta name="geo.placename" content="New Delhi">
     <meta name="geo.position" content="28.6365;77.2772">

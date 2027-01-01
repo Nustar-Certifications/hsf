@@ -32,7 +32,7 @@ $items = db()->query('SELECT * FROM testimonials WHERE deleted_at IS NULL ORDER 
                     <td>
                         <div class="person-cell">
                             <?php if (!empty($row['image'])): ?>
-                                <img class="thumb" src="<?= e($row['image']) ?>" alt="">
+                                <img class="thumb" src="<?= e($row['image']) ?>" alt="<?= e(image_alt_for_page('team', $row['name'] ?? 'Testimonial')) ?>">
                             <?php else: ?>
                                 <span class="thumb letter"><?= e(strtoupper(substr($row['name'], 0, 1))) ?></span>
                             <?php endif; ?>

@@ -91,7 +91,7 @@ require_once __DIR__ . '/header.php';
         <input type="file" name="image" accept="image/*,.svg"<?= $id ? '' : ' required' ?>>
     </label>
     <?php if (!empty($item['image'])): ?>
-        <p class="lead">Current logo:<br><img class="partner-preview-thumb" src="<?= e($item['image']) ?>" alt=""></p>
+        <p class="lead">Current logo:<br><img class="partner-preview-thumb" src="<?= e($item['image']) ?>" alt="<?= e(image_alt_for_page('gallery', $item['name'] ?? 'Partner logo')) ?>"></p>
     <?php endif; ?>
     <div class="form-row">
         <label>Status

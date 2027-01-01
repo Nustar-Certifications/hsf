@@ -373,6 +373,8 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             if (!lightbox || !lightboxImg) return;
             lightboxImg.src = link.getAttribute('href');
+            const thumbAlt = link.querySelector('img')?.getAttribute('alt')?.trim();
+            lightboxImg.alt = thumbAlt || 'Enlarged gallery photo';
             lightbox.classList.add('open');
         });
     });

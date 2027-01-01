@@ -131,7 +131,7 @@ require_once __DIR__ . '/header.php';
                 <div class="blog-admin-side-card">
                     <h3>Featured image</h3>
                     <?php if ($form['image'] !== ''): ?>
-                        <img class="hero-preview" src="<?= e(public_url($form['image'])) ?>" alt="">
+                        <img class="hero-preview" src="<?= e(public_url($form['image'])) ?>" alt="<?= e($form['image_alt'] !== '' ? $form['image_alt'] : image_alt_for_page('blog', $form['title'] ?: 'Blog post')) ?>">
                     <?php endif; ?>
                     <label>Upload
                         <input type="file" name="image" accept="image/*">
@@ -201,7 +201,7 @@ require_once __DIR__ . '/header.php';
                 <tr>
                     <td class="blog-thumb-cell">
                         <?php if (!empty($row['image'])): ?>
-                            <img src="<?= e(public_url($row['image'])) ?>" alt="">
+                            <img src="<?= e(public_url($row['image'])) ?>" alt="<?= e(post_featured_alt($row)) ?>">
                         <?php else: ?>
                             <span class="blog-thumb-fallback">—</span>
                         <?php endif; ?>

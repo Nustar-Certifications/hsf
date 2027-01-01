@@ -125,7 +125,7 @@ require_once __DIR__ . '/header.php';
     </label>
     <?php require __DIR__ . '/partials/image-url-field.php'; ?>
     <?php if (!empty($item['image'])): ?>
-        <p class="lead">Current photo:<br><img class="gallery-preview-thumb" src="<?= e($item['image']) ?>" alt=""></p>
+        <p class="lead">Current photo:<br><img class="gallery-preview-thumb" src="<?= e($item['image']) ?>" alt="<?= e(image_alt_for_page('gallery', $item['title'] ?? 'Program photo')) ?>"></p>
     <?php endif; ?>
     <div class="form-row">
         <label>Status

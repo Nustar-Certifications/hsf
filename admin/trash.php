@@ -96,7 +96,7 @@ require_once __DIR__ . '/header.php';
                     <td>
                         <div class="trash-item">
                             <?php if (!empty($row['image'])): ?>
-                                <img src="<?= e($row['image']) ?>" alt="">
+                                <img src="<?= e($row['image']) ?>" alt="<?= e(image_alt_for_page('gallery', $row['title'] ?? 'Deleted item')) ?>">
                             <?php else: ?>
                                 <span class="thumb letter"><?= e(strtoupper(substr($row['title'], 0, 1))) ?></span>
                             <?php endif; ?>

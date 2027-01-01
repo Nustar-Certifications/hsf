@@ -179,10 +179,11 @@ $partners = published_partners();
                 <img
                     class="celebrate-stage-bg"
                     src="<?= url('assets/img/celebrate-home.jpg') ?>"
-                    alt=""
+                    alt="<?= e(image_alt_for_page('gallery', 'Children celebrating with NGO kids at Humara Shikshalya')) ?>"
                     width="1024"
                     height="682"
                     decoding="async"
+                    aria-hidden="true"
                 >
                 <div class="celebrate-copy celebrate-reveal">
                     <div class="celebrate-fit">
@@ -265,7 +266,7 @@ $partners = published_partners();
                         }
             ?>
                 <<?= $tag ?> <?= $attrs ?>>
-                    <img src="<?= e($partner['image']) ?>" alt="<?= $copy ? '' : e($partner['name']) ?>" loading="lazy">
+                    <img src="<?= e($partner['image']) ?>" alt="<?= e(image_alt_for_page('gallery', $partner['name'] ?: 'Partner logo')) ?>" loading="lazy"<?= $copy ? ' aria-hidden="true"' : '' ?>>
                 </<?= $tag ?>>
             <?php
                     endforeach;
@@ -289,7 +290,7 @@ $partners = published_partners();
 
 <div class="lightbox" id="lightbox">
     <button class="lightbox-close" id="lightboxClose">&times;</button>
-    <img alt="">
+    <img alt="Enlarged photo" decoding="async">
 </div>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

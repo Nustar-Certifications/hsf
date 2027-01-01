@@ -163,7 +163,7 @@ require_once __DIR__ . '/header.php';
         </label>
     </div>
     <?php if (!empty($item['image'])): ?>
-        <p class="lead">Current photo: <img class="thumb" src="<?= e($item['image']) ?>" alt=""></p>
+        <p class="lead">Current photo: <img class="thumb" src="<?= e($item['image']) ?>" alt="<?= e(image_alt_for_page('team', $item['name'] ?? 'Team member')) ?>"></p>
     <?php endif; ?>
 
     <h2 style="margin:28px 0 8px;font-size:18px">Social links (optional)</h2>

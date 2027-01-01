@@ -16,7 +16,7 @@ $adminPage = $adminPage ?? 'dashboard';
 </head>
 <body class="admin-body">
 <aside class="sidebar">
-    <img src="<?= url('assets/img/logo.png') ?>" alt="Logo">
+    <img src="<?= url('assets/img/logo.png') ?>" alt="Humara Shikshalya Foundation (Regd.) — admin">
     <nav>
         <a class="<?= $adminPage === 'dashboard' ? 'active' : '' ?>" href="<?= url('admin/index.php') ?>">Overview</a>
         <a class="<?= $adminPage === 'hero' ? 'active' : '' ?>" href="<?= url('admin/hero-form.php') ?>">Hero section</a>

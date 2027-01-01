@@ -71,7 +71,7 @@ require_once __DIR__ . '/includes/header.php';
             </div>
             <h1 itemprop="headline"><?= e($post['title']) ?></h1>
             <?php if ($post['excerpt']): ?>
-                <div class="post-excerpt rich-text" itemprop="description"><?= render_content($post['excerpt']) ?></div>
+                <div class="post-excerpt rich-text" itemprop="description"><?= render_content($post['excerpt'], $post['title']) ?></div>
             <?php endif; ?>
         </div>
     </header>
@@ -87,7 +87,7 @@ require_once __DIR__ . '/includes/header.php';
                     <?php endif; ?>
 
                     <div class="post-content rich-text" itemprop="articleBody">
-                        <?= render_content($post['content']) ?>
+                        <?= render_content($post['content'], $post['title']) ?>
                     </div>
 
                     <?php render_blog_share($page_canonical, $post['title']); ?>

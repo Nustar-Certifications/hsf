@@ -300,7 +300,7 @@ require_once __DIR__ . '/includes/header.php';
 <section class="section">
     <div class="container about-story reverse">
         <div class="about-photo">
-            <img src="https://images.unsplash.com/photo-1427504494785-3a9ca7044f45?auto=format&fit=crop&w=1200&q=80" alt="Classroom">
+            <img src="https://images.unsplash.com/photo-1427504494785-3a9ca7044f45?auto=format&fit=crop&w=1200&q=80" alt="<?= e(image_alt_for_page('gallery', 'Classroom session at Humara Shikshalya')) ?>">
         </div>
         <div class="about-copy">
             <h2>How We Work</h2>

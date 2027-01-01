@@ -34,7 +34,7 @@ $images = gallery_images();
 
 <div class="lightbox" id="lightbox">
     <button class="lightbox-close" id="lightboxClose">&times;</button>
-    <img alt="">
+    <img alt="Enlarged gallery photo" decoding="async">
 </div>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

@@ -67,24 +67,7 @@ function post_auto_excerpt(string $content, int $len = 160): string
 
 function post_fill_img_alts(string $html, string $fallbackTitle): string
 {
-    if ($html === '' || stripos($html, '<img') === false) {
-        return $html;
-    }
-    $fallback = image_alt_from_text($fallbackTitle, SITE_NAME);
-    return preg_replace_callback('/<img\b[^>]*>/i', static function (array $match) use ($fallback) {
-        $tag = $match[0];
-        if (preg_match('/\salt\s*=\s*(["\'])(.*?)\1/i', $tag, $altMatch)) {
-            $alt = trim($altMatch[2]);
-            $looksFile = $alt === '' || preg_match('/\.(jpe?g|png|gif|webp|svg)$/i', $alt) || str_contains($alt, '/');
-            if (!$looksFile) {
-                return $tag;
-            }
-        }
-        if (preg_match('/\salt\s*=/i', $tag)) {
-            return preg_replace('/\salt\s*=\s*(["\']).*?\1/i', ' alt="' . htmlspecialchars($fallback, ENT_QUOTES, 'UTF-8') . '"', $tag) ?? $tag;
-        }
-        return rtrim(substr($tag, 0, -1)) . ' alt="' . htmlspecialchars($fallback, ENT_QUOTES, 'UTF-8') . '">';
-    }, $html) ?? $html;
+    return html_fill_img_alts($html, $fallbackTitle);
 }
 
 function post_upload_featured_image(?array $file, string $currentImage = ''): array

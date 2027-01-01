@@ -164,6 +164,80 @@ function image_alt_for_page(string $context, string $subject = ''): string
     return $subject;
 }
 
+function image_alt_from_src(string $src, string $fallback): string
+{
+    $path = parse_url($src, PHP_URL_PATH);
+    $base = is_string($path) ? basename($path) : '';
+    $name = preg_replace('/\.(jpe?g|png|gif|webp|avif|svg)$/i', '', $base) ?? $base;
+    $name = trim(preg_replace('/[-_]+/', ' ', $name) ?? $name);
+    if ($name === '' || preg_match('/^(img|image|photo|dsc|pic|wp|w+)\d*$/i', $name)) {
+        return $fallback;
+    }
+
+    return image_alt_from_text($name, $fallback);
+}
+
+function html_img_alt_is_decorative(string $tag): bool
+{
+    if (preg_match('/\baria-hidden\s*=\s*(["\'])true\1/i', $tag)) {
+        return true;
+    }
+    if (preg_match('/\brole\s*=\s*(["\'])presentation\1/i', $tag)) {
+        return true;
+    }
+
+    return (bool) preg_match('/\b(program-media-bg|celebrate-stage-bg)\b/i', $tag);
+}
+
+function html_img_alt_needs_fill(string $alt): bool
+{
+    $alt = trim($alt);
+    if ($alt === '') {
+        return true;
+    }
+
+    return (bool) (preg_match('/\.(jpe?g|png|gif|webp|avif|svg)$/i', $alt) || str_contains($alt, '/'));
+}
+
+/**
+ * Ensures every <img> in HTML has a meaningful alt (uploads, editor content, etc.).
+ */
+function html_fill_img_alts(string $html, string $fallback = ''): string
+{
+    if ($html === '' || stripos($html, '<img') === false) {
+        return $html;
+    }
+
+    $fallback = image_alt_from_text($fallback, SITE_NAME . ' (Regd.)');
+
+    return preg_replace_callback('/<img\b[^>]*>/i', static function (array $match) use ($fallback) {
+        $tag = $match[0];
+        if (html_img_alt_is_decorative($tag)) {
+            return $tag;
+        }
+
+        $alt = '';
+        if (preg_match('/\salt\s*=\s*(["\'])(.*?)\1/i', $tag, $altMatch)) {
+            $alt = trim($altMatch[2]);
+            if (!html_img_alt_needs_fill($alt)) {
+                return $tag;
+            }
+        }
+
+        $newAlt = $fallback;
+        if (preg_match('/\ssrc\s*=\s*(["\'])(.*?)\1/i', $tag, $srcMatch)) {
+            $newAlt = image_alt_from_src($srcMatch[2], $fallback);
+        }
+
+        $escaped = htmlspecialchars($newAlt, ENT_QUOTES, 'UTF-8');
+        if (preg_match('/\salt\s*=/i', $tag)) {
+            return preg_replace('/\salt\s*=\s*(["\']).*?\1/i', ' alt="' . $escaped . '"', $tag) ?? $tag;
+        }
+
+        return rtrim(substr($tag, 0, -1)) . ' alt="' . $escaped . '">';
+    }, $html) ?? $html;
+}
+
 function html_is_empty(string $html): bool
 {
     $text = trim(html_entity_decode(strip_tags($html), ENT_QUOTES, 'UTF-8'));
@@ -190,7 +264,9 @@ function sanitize_html(string $html): string
     $html = preg_replace('/\son\w+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html) ?? $html;
     $html = preg_replace('/\s(href|src)\s*=\s*([\'"])\s*javascript:[^\'"]*\2/i', ' $1="#"', $html) ?? $html;
 
-    return strtr($html, $iframes);
+    $html = strtr($html, $iframes);
+
+    return html_fill_img_alts($html, SITE_NAME . ' (Regd.)');
 }
 
 function default_gallery(): array
@@ -1186,7 +1262,7 @@ function render_program_card(array $item, int $index): void
     ?>
     <article class="program-card program-card--tone-<?= $tone ?>">
         <div class="program-media">
-            <img class="program-media-bg" src="<?= e($item['image']) ?>" alt="" aria-hidden="true" loading="lazy">
+            <img class="program-media-bg" src="<?= e($item['image']) ?>" alt="<?= e(image_alt_for_page('gallery', $item['title'])) ?>" aria-hidden="true" loading="lazy">
             <img src="<?= e($item['image']) ?>" alt="<?= e($item['title']) ?>"<?= image_size_attrs(local_image_size($item['image'])) ?> loading="lazy">
         </div>
         <div class="program-body">
@@ -2187,14 +2263,19 @@ function flash(string $key, ?string $message = null)
     return null;
 }
 
-function render_content(string $content): string
+function render_content(string $content, string $altContext = ''): string
 {
     $content = trim($content);
     if ($content === '') {
         return '';
     }
     if ($content !== strip_tags($content)) {
-        return sanitize_html($content);
+        $html = sanitize_html($content);
+        if ($altContext !== '') {
+            $html = html_fill_img_alts($html, $altContext);
+        }
+
+        return $html;
     }
     return '<p>' . nl2br(e($content), false) . '</p>';
 }
