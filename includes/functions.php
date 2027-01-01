@@ -344,6 +344,7 @@ function gallery_images(int $limit = 0): array
     foreach ($rows as &$row) {
         $row['src'] = $row['image'];
         $row['alt'] = $row['alt'] ?: 'Gallery photo';
+        media_ensure($row['src']);
     }
     unset($row);
     return $rows;
@@ -427,6 +428,9 @@ function delete_local_upload(?string $url): void
     $path = ROOT_PATH . '/' . $rel;
     if (is_file($path)) {
         unlink($path);
+    }
+    if (function_exists('media_delete')) {
+        media_delete($url);
     }
 }
 
@@ -1247,7 +1251,11 @@ function published_programs(int $limit = 0): array
     if ($limit > 0) {
         $sql .= ' LIMIT ' . (int) $limit;
     }
-    return db()->query($sql)->fetchAll();
+    $rows = db()->query($sql)->fetchAll();
+    foreach ($rows as $row) {
+        media_ensure($row['image'] ?? '');
+    }
+    return $rows;
 }
 
 function published_programs_count(): int

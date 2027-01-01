@@ -231,6 +231,7 @@ function is_active(string $file): string
 }
 
 require_once __DIR__ . '/functions.php';
+require_once __DIR__ . '/media_store.php';
 require_once __DIR__ . '/admin_recovery.php';
 require_once __DIR__ . '/blog_helpers.php';
 remove_legacy_faq_tables();

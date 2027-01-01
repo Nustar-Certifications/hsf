@@ -30,6 +30,11 @@ RewriteRule ^(.*)$ https://www.humarashikshalya.com/$1 [L,R=301]
 RewriteRule ^(includes|sql)/ - [F,L]
 RewriteRule ^\.env - [F,L]
 
+# Restore a missing uploaded photo from the database backup.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_URI} /uploads/(gallery|programs|blog|team|partners|testimonials|editor|hero)/[A-Za-z0-9._-]+\.(jpe?g|png|webp|gif|svg)$ [NC]
+RewriteRule ^ media-file.php [L]
+
 # Blog list and single post URLs
 RewriteCond %{THE_REQUEST} \s/+(.+?/)?blog-single\?slug=([^\s&]+) [NC]
 RewriteRule ^ /%1blog/%2? [R=301,L]

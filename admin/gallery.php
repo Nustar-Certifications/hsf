@@ -6,6 +6,7 @@ ensure_gallery_table();
 $items = db()->query('SELECT * FROM gallery_images WHERE deleted_at IS NULL ORDER BY sort_order ASC, id ASC')->fetchAll();
 $homeIds = [];
 foreach ($items as $row) {
+    media_ensure($row['image'] ?? '');
     if ($row['status'] === 'published' && count($homeIds) < 4) {
         $homeIds[] = (int) $row['id'];
     }

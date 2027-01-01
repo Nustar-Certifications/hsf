@@ -4,6 +4,9 @@ $adminPage = 'programs';
 require_once __DIR__ . '/header.php';
 ensure_programs_table();
 $items = db()->query('SELECT * FROM programs WHERE deleted_at IS NULL ORDER BY sort_order ASC, id ASC')->fetchAll();
+foreach ($items as $row) {
+    media_ensure($row['image'] ?? '');
+}
 $icons = program_icons();
 ?>
 

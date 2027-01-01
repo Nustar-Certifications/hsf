@@ -806,6 +806,15 @@ function remote_image_save(string $input, string $folder, string $prefix): array
         @unlink($dir . '/' . $name);
         return ['path' => '', 'error' => 'Could not save the photo on the server.'];
     }
+    $saved = $dir . '/' . $name;
+    if (!is_file($saved) || filesize($saved) !== strlen($img['bytes']) || !@getimagesize($saved)) {
+        @unlink($saved);
+        return ['path' => '', 'error' => 'Could not save the photo on the server.'];
+    }
+    $publicPath = url('uploads/' . $folder . '/' . $name);
+    if (function_exists('media_store_bytes')) {
+        media_store_bytes('uploads/' . $folder . '/' . $name, $img['bytes'], $input);
+    }
     @unlink(remote_image_cache_file($input));
-    return ['path' => url('uploads/' . $folder . '/' . $name), 'error' => ''];
+    return ['path' => $publicPath, 'error' => ''];
 }

@@ -77,6 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         delete_local_upload($image);
                     }
                     $image = url('uploads/gallery/' . $fileName);
+                    media_store_file($image);
                 }
             }
         } elseif ($imageUrlValue !== '' && $imageUrlValue !== $image) {
@@ -126,7 +127,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $dest = $uploadDir . '/' . $fileName;
                 if (move_uploaded_file($file['tmp_name'], $dest)) {
                     $caption = $alt !== '' ? $alt : pathinfo($file['name'], PATHINFO_FILENAME);
-                    $insert->execute([url('uploads/gallery/' . $fileName), $caption, $status, $sort_order + $index]);
+                    $publicPath = url('uploads/gallery/' . $fileName);
+                    media_store_file($publicPath);
+                    $insert->execute([$publicPath, $caption, $status, $sort_order + $index]);
                     $saved++;
                 }
             }

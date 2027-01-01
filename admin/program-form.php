@@ -65,6 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         delete_local_upload($image);
                     }
                     $image = url('uploads/programs/' . $fileName);
+                    media_store_file($image);
                 }
             }
         } elseif ($imageUrlValue !== '') {
