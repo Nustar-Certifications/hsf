@@ -284,6 +284,40 @@ function media_payload_for_rel(string $rel, string $sourceUrl = ''): ?array
     return null;
 }
 
+/**
+ * Public URL for a stored upload, or empty if the file cannot be served.
+ * External URLs are returned unchanged.
+ */
+function media_public_src(string $stored, string $sourceUrl = ''): string
+{
+    $stored = trim($stored);
+    if ($stored === '') {
+        return '';
+    }
+    if (preg_match('#^(?:[a-z][a-z0-9+.-]*:|//)#i', $stored)) {
+        return $stored;
+    }
+
+    $public = public_url($stored);
+    $sourceUrl = trim($sourceUrl);
+    media_ensure($public, $sourceUrl);
+
+    $rel = media_rel_path($public);
+    if ($rel === null) {
+        return $public;
+    }
+
+    $file = media_abs_path($rel);
+    if (is_file($file) && filesize($file) > 0) {
+        return $public;
+    }
+    if (media_payload_for_rel($rel, $sourceUrl)) {
+        return $public;
+    }
+
+    return '';
+}
+
 function media_ensure(?string $publicUrl, string $sourceUrl = ''): void
 {
     $rel = media_rel_path($publicUrl);

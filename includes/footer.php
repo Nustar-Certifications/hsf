@@ -2,12 +2,12 @@
     <footer class="site-footer">
         <div class="container footer-grid">
             <div class="footer-brand">
-                <img src="<?= url('assets/img/logo.png') ?>" alt="Humara Shikshalya Foundation (Regd.)">
+                <img src="<?= url('assets/img/logo.png') ?>" alt="Humara Shikshalya Foundation (Regd.)" width="600" height="230" decoding="async">
                 <p>Humara Shikshalya (Regd.) is committed to quality education, child development and community empowerment. Together we build classrooms of hope.</p>
                 <?php render_social_icons('footer'); ?>
             </div>
             <div>
-                <h4>Explore</h4>
+                <h3 class="footer-heading">Explore</h3>
                 <a href="<?= route('/') ?>">Home</a>
                 <a href="<?= route('about') ?>">About Us</a>
                 <a href="<?= route('blog') ?>">Blog</a>
@@ -16,14 +16,14 @@
                 <a href="<?= route('contact') ?>">Contact</a>
             </div>
             <div>
-                <h4>Get Involved</h4>
+                <h3 class="footer-heading">Get Involved</h3>
                 <a href="<?= route('donation') ?>">Donate</a>
                 <a href="<?= route('celebrate-with-ngo-kids') ?>">Celebrate with NGO kids</a>
                 <a href="<?= route('become-a-member') ?>">Become a Member</a>
                 <a href="<?= route('contact') ?>">Partner with us</a>
             </div>
             <div class="footer-contact">
-                <h4>Contact</h4>
+                <h3 class="footer-heading">Contact</h3>
                 <a href="mailto:<?= e(SITE_EMAIL) ?>"><?= e(SITE_EMAIL) ?></a>
                 <a href="tel:<?= e(SITE_PHONE_TEL) ?>"><?= e(SITE_PHONE_DISPLAY) ?></a>
                 <a href="<?= e(SITE_MAPS_URL_NOIDA) ?>" target="_blank" rel="noopener noreferrer"><?= e(SITE_ADDRESS_NOIDA) ?></a>

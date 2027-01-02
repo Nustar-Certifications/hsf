@@ -398,6 +398,16 @@ function render_blog_share(string $pageUrl, string $title): void
     <?php
 }
 
+function render_blog_read_more_link(array $post): void
+{
+    $title = (string) ($post['title'] ?? '');
+    ?>
+    <a class="text-link" href="<?= blog_post_url($post['slug']) ?>">
+        Read more<span class="visually-hidden">: <?= e($title) ?></span>
+    </a>
+    <?php
+}
+
 function render_post_author_card(array $post): void
 {
     $author = post_author_profile($post);

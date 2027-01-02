@@ -44,7 +44,7 @@ $partners = published_partners();
 <section class="intro section">
     <div class="container intro-grid">
         <div class="intro-visual">
-            <img src="https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1200&q=80" alt="<?= e(image_alt_for_page('gallery', 'Community education session')) ?>">
+            <img src="https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1200&q=80" alt="<?= e(image_alt_for_page('gallery', 'Community education session')) ?>" width="1200" height="800" loading="lazy" decoding="async">
             <div class="intro-badge">
                 <strong>3+</strong>
                 <span>Years of service</span>
@@ -123,7 +123,7 @@ $partners = published_partners();
                     <article class="testimonial-card<?= $quotePreview['needs_more'] ? ' has-more' : '' ?>" data-testimonial-id="<?= (int) $item['id'] ?>">
                         <div class="person">
                             <?php if (!empty($item['image'])): ?>
-                                <img src="<?= e($item['image']) ?>" alt="<?= e($item['name']) ?>">
+                                <img src="<?= e($item['image']) ?>" alt="<?= e($item['name']) ?>"<?= image_dimension_attrs($item['image'], 52, 52) ?> loading="lazy" decoding="async">
                             <?php else: ?>
                                 <span class="person-avatar"><?= e(strtoupper(substr($item['name'], 0, 1))) ?></span>
                             <?php endif; ?>
@@ -214,13 +214,14 @@ $partners = published_partners();
             <?php foreach ($posts as $post): ?>
                 <article class="blog-card">
                     <a class="blog-thumb" href="<?= blog_post_url($post['slug']) ?>">
-                        <img src="<?= e($post['image'] ? public_url($post['image']) : 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=900&q=80') ?>" alt="<?= e(trim((string) ($post['image_alt'] ?? '')) !== '' ? $post['image_alt'] : image_alt_for_page('blog', $post['title'])) ?>">
+                        <?php $blogThumb = $post['image'] ? public_url($post['image']) : 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=900&q=80'; ?>
+                        <img src="<?= e($blogThumb) ?>" alt="<?= e(trim((string) ($post['image_alt'] ?? '')) !== '' ? $post['image_alt'] : image_alt_for_page('blog', $post['title'])) ?>"<?= image_dimension_attrs($blogThumb, 900, 600) ?> loading="lazy" decoding="async">
                     </a>
                     <div class="blog-body">
                         <?php render_blog_meta($post); ?>
                         <h3><a href="<?= blog_post_url($post['slug']) ?>"><?= e($post['title']) ?></a></h3>
                         <p><?= e(excerpt($post['excerpt'] ?: $post['content'])) ?></p>
-                        <a class="text-link" href="<?= blog_post_url($post['slug']) ?>">Read More</a>
+                        <?php render_blog_read_more_link($post); ?>
                     </div>
                 </article>
             <?php endforeach; ?>
@@ -242,6 +243,9 @@ $partners = published_partners();
             if ($partners) {
                 $seen = [];
                 foreach ($partners as $partner) {
+                    if (trim((string) ($partner['image'] ?? '')) === '') {
+                        continue;
+                    }
                     $key = strtolower(trim((string) ($partner['name'] ?? ''))) . '|' . strtolower(trim((string) ($partner['image'] ?? '')));
                     if ($key === '|' || isset($seen[$key])) {
                         continue;
@@ -266,7 +270,7 @@ $partners = published_partners();
                         }
             ?>
                 <<?= $tag ?> <?= $attrs ?>>
-                    <img src="<?= e($partner['image']) ?>" alt="<?= e(image_alt_for_page('gallery', $partner['name'] ?: 'Partner logo')) ?>" loading="lazy"<?= $copy ? ' aria-hidden="true"' : '' ?>>
+                    <img src="<?= e($partner['image']) ?>" alt="<?= e(image_alt_for_page('gallery', $partner['name'] ?: 'Partner logo')) ?>"<?= image_dimension_attrs($partner['image'], 160, 80) ?> loading="lazy" decoding="async"<?= $copy ? ' aria-hidden="true"' : '' ?>>
                 </<?= $tag ?>>
             <?php
                     endforeach;

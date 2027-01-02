@@ -407,6 +407,15 @@ function image_size_attrs(?array $size): string
     return $size ? ' width="' . (int) $size[0] . '" height="' . (int) $size[1] . '"' : '';
 }
 
+function image_dimension_attrs(?string $src, int $fallbackW, int $fallbackH): string
+{
+    $attrs = image_size_attrs(local_image_size($src));
+    if ($attrs !== '') {
+        return $attrs;
+    }
+    return ' width="' . (int) $fallbackW . '" height="' . (int) $fallbackH . '"';
+}
+
 function delete_local_upload(?string $url): void
 {
     if (!$url) {
@@ -839,7 +848,14 @@ function ensure_testimonials_table(): void
 function published_testimonials(): array
 {
     ensure_testimonials_table();
-    return db()->query("SELECT * FROM testimonials WHERE status = 'published' AND deleted_at IS NULL ORDER BY sort_order ASC, id ASC")->fetchAll();
+    $rows = db()->query("SELECT * FROM testimonials WHERE status = 'published' AND deleted_at IS NULL ORDER BY sort_order ASC, id ASC")->fetchAll();
+    foreach ($rows as &$row) {
+        if (!empty($row['image'])) {
+            $row['image'] = media_public_src((string) $row['image']);
+        }
+    }
+    unset($row);
+    return $rows;
 }
 
 function testimonial_quote_preview(string $quote, int $limit = 30): array
@@ -1274,9 +1290,10 @@ function published_programs(int $limit = 0): array
     $rows = db()->query($sql)->fetchAll();
     foreach ($rows as &$row) {
         if (!empty($row['image'])) {
-            $row['image'] = public_url((string) $row['image']);
+            $row['image'] = media_public_src((string) $row['image'], (string) ($row['image_source'] ?? ''));
+        } else {
+            $row['image'] = '';
         }
-        media_ensure($row['image'] ?? '', (string) ($row['image_source'] ?? ''));
     }
     unset($row);
     return $rows;
@@ -1291,11 +1308,17 @@ function published_programs_count(): int
 function render_program_card(array $item, int $index): void
 {
     $tone = ($index % 6) + 1;
+    $image = trim((string) ($item['image'] ?? ''));
+    $iconKey = (string) ($item['icon'] ?? 'education');
     ?>
     <article class="program-card program-card--tone-<?= $tone ?>">
         <div class="program-media">
-            <img class="program-media-bg" src="<?= e($item['image']) ?>" alt="<?= e(image_alt_for_page('gallery', $item['title'])) ?>" aria-hidden="true" loading="lazy">
-            <img src="<?= e($item['image']) ?>" alt="<?= e($item['title']) ?>"<?= image_size_attrs(local_image_size($item['image'])) ?> loading="lazy">
+            <?php if ($image !== ''): ?>
+            <img class="program-media-bg" src="<?= e($image) ?>" alt="" aria-hidden="true" loading="lazy"<?= image_dimension_attrs($image, 800, 600) ?>>
+            <img src="<?= e($image) ?>" alt="<?= e($item['title']) ?>"<?= image_dimension_attrs($image, 800, 600) ?> loading="lazy">
+            <?php else: ?>
+            <div class="program-media-fallback" aria-hidden="true"><?= program_icon_svg($iconKey) ?></div>
+            <?php endif; ?>
         </div>
         <div class="program-body">
             <h3><?= e($item['title']) ?></h3>
@@ -1519,7 +1542,14 @@ function ensure_partners_table(): void
 function published_partners(): array
 {
     ensure_partners_table();
-    return db()->query("SELECT * FROM partners WHERE status = 'published' AND deleted_at IS NULL ORDER BY sort_order ASC, id ASC")->fetchAll();
+    $rows = db()->query("SELECT * FROM partners WHERE status = 'published' AND deleted_at IS NULL ORDER BY sort_order ASC, id ASC")->fetchAll();
+    foreach ($rows as &$row) {
+        if (!empty($row['image'])) {
+            $row['image'] = media_public_src((string) $row['image']);
+        }
+    }
+    unset($row);
+    return $rows;
 }
 
 function ensure_contact_messages_table(): void

@@ -49,6 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $dest = $uploadDir . '/' . $fileName;
                 if (move_uploaded_file($_FILES['image']['tmp_name'], $dest)) {
                     $image = url('uploads/testimonials/' . $fileName);
+                    media_store_file($image);
                 }
             } else {
                 $error = 'Please upload a JPG, PNG or WEBP image under 4MB.';

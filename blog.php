@@ -35,13 +35,14 @@ $posts = published_posts();
                 <?php foreach ($posts as $post): ?>
                     <article class="blog-card">
                         <a class="blog-thumb" href="<?= blog_post_url($post['slug']) ?>">
-                            <img src="<?= e($post['image'] ? public_url($post['image']) : 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=900&q=80') ?>" alt="<?= e(trim((string) ($post['image_alt'] ?? '')) !== '' ? $post['image_alt'] : image_alt_for_page('blog', $post['title'])) ?>">
+                            <?php $blogThumb = $post['image'] ? public_url($post['image']) : 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=900&q=80'; ?>
+                            <img src="<?= e($blogThumb) ?>" alt="<?= e(trim((string) ($post['image_alt'] ?? '')) !== '' ? $post['image_alt'] : image_alt_for_page('blog', $post['title'])) ?>"<?= image_dimension_attrs($blogThumb, 900, 600) ?> loading="lazy" decoding="async">
                         </a>
                         <div class="blog-body">
                             <?php render_blog_meta($post); ?>
                             <h3><a href="<?= blog_post_url($post['slug']) ?>"><?= e($post['title']) ?></a></h3>
                             <p><?= e(excerpt($post['excerpt'] ?: $post['content'])) ?></p>
-                            <a class="text-link" href="<?= blog_post_url($post['slug']) ?>">Read More</a>
+                            <?php render_blog_read_more_link($post); ?>
                         </div>
                     </article>
                 <?php endforeach; ?>
